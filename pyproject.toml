@@ -1,0 +1,49 @@
+[tool.poetry]
+name = "django-transform-query"
+version = "0.1.0"
+description = "Django Transform Query"
+authors = ["Andrew Mickael <andrew.mickael@zapier.com>"]
+readme = "README.md"
+packages = [{include = "django_transform_query"}]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+django = ">=3.2, <6.0"
+
+
+[tool.poetry.group.dev.dependencies]
+black = "^24.3.0"
+isort = "^5.13.2"
+django-stubs = {extras = ["compatible-mypy"], version = "^4.2.7"}
+tox = "^4.14.2"
+pytest-django = "^4.8.0"
+pytest-cov = "^5.0.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.isort]
+py_version=312
+profile = "black"
+combine_as_imports = true
+
+[tool.black]
+target_version = ['py312']
+exclude = '(\.eggs|\.git|\.hg|.cache|__pycache__|\.venv|build|dist)'
+
+[tool.mypy]
+python_version = "3.12"
+no_namespace_packages = true
+no_implicit_reexport = true
+follow_imports = "silent"
+warn_redundant_casts = true
+warn_unused_configs = true
+implicit_reexport = true
+cache_dir = ".cache/mypy/"
+
+[tool.coverage.run]
+include = ["django_transform_query/**/*"]
+
+[tool.coverage.report]
+exclude_lines = ["pragma: no cover"]
