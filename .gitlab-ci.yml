@@ -14,7 +14,7 @@ stages:
 
 .use-poetry:
   before_script:
-    - pip install poetry==1.7.1
+    - pip install poetry==1.8.2
     - poetry config virtualenvs.in-project true
     - poetry config repositories.zapier https://pypi.zapier.com/pypi/
     - poetry install --no-root
