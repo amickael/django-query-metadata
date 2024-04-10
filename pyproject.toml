@@ -7,7 +7,7 @@ readme = "README.md"
 packages = [{include = "django_query_metadata"}]
 
 [tool.poetry.dependencies]
-python = "^3.12"
+python = ">=3.9"
 django = ">=3.2, <6.0"
 
 
