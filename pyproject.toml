@@ -1,10 +1,10 @@
 [tool.poetry]
-name = "django-transform-query"
+name = "django-query-metadata"
 version = "0.1.0"
-description = "Django Transform Query"
+description = "Django Query Metadata"
 authors = ["Andrew Mickael <andrew.mickael@zapier.com>"]
 readme = "README.md"
-packages = [{include = "django_transform_query"}]
+packages = [{include = "django_query_metadata"}]
 
 [tool.poetry.dependencies]
 python = "^3.12"
@@ -43,7 +43,7 @@ implicit_reexport = true
 cache_dir = ".cache/mypy/"
 
 [tool.coverage.run]
-include = ["django_transform_query/**/*"]
+include = ["django_query_metadata/**/*"]
 
 [tool.coverage.report]
 exclude_lines = ["pragma: no cover"]
