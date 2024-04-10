@@ -26,7 +26,7 @@ class DjangoTransformQuery(AppConfig):
 
     def toggle_transform(self):
         self.configure_transformer()
-        if self.settings.TRANSFORM_QUERY_ENABLED:
+        if self.settings.QUERY_METADATA_ENABLED:
             connection_created.connect(self.mount_transformer)
         else:
             connection_created.disconnect(self.mount_transformer)
