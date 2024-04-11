@@ -58,7 +58,6 @@ class QueryTransformer:
         }
 
     @staticmethod
-    @cache
     def get_hostname() -> str:
         if hostname := os.getenv("HOSTNAME"):
             return hostname
