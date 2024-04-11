@@ -36,6 +36,9 @@ test:
   only:
     changes:
       - '*.py'
+      - '*.ini'
+      - 'pyproject.toml'
+      - 'poetry.lock'
   image: "python:$VERSION-slim"
   script:
     - poetry run tox
