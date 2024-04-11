@@ -30,8 +30,16 @@ stages:
       - .venv
       - .tox
 
+.test:
+  rules:
+    - changes:
+        - "*.md"
+      when: never
+
 test:
-  extends: .use-poetry
+  extends:
+    - .use-poetry
+    - .test
   stage: test
   script:
     - poetry run tox
@@ -44,7 +52,9 @@ test:
       junit: testresult.xml
 
 coverage:
-  extends: .use-poetry
+  extends:
+    - .use-poetry
+    - .test
   stage: test
   needs:
     - test
@@ -59,7 +69,9 @@ coverage:
         path: coverage.xml
 
 lint:
-  extends: .use-poetry
+  extends:
+    - .use-poetry
+    - .test
   stage: test
   needs:
     - test
