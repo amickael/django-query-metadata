@@ -1,14 +1,22 @@
 import inspect
+import logging
 import os
 import socket
 import time
 from functools import cache
 from inspect import FrameInfo
-from typing import Callable, Optional
+from typing import Callable, Optional, TypedDict
 
-from django_query_metadata.types import TraceInfo
+from django_query_metadata.utils import sample
 
 _DJANGO_MODELS_PATH = "/django/db/models/"
+logger = logging.getLogger(__name__)
+
+
+class TraceInfo(TypedDict):
+    filename: str
+    line_no: int
+    function: str
 
 
 # https://docs.djangoproject.com/en/dev/topics/db/instrumentation/
@@ -19,11 +27,15 @@ class QueryTransformer:
         metadata_suffix: Optional[str] = None,
         extra_info: Optional[dict] = None,
         format_func: Optional[Callable[[list[FrameInfo]], str]] = None,
+        debug: bool = False,
+        debug_sample_rate: float = 0,
     ):
         self.metadata_prefix = metadata_prefix
         self.metadata_suffix = metadata_suffix
         self.extra_info = extra_info
         self.format_func = format_func if format_func else self.format
+        self.debug = debug
+        self.debug_sample_rate = debug_sample_rate
 
     @staticmethod
     def parse_stack(stack: list[FrameInfo]) -> Optional[TraceInfo]:
@@ -82,6 +94,10 @@ class QueryTransformer:
             comment = self.format_func(inspect.stack())
         except Exception:
             comment = None
+            if self.debug:
+                logger.exception("Encountered an error formatting SQL metadata comment")
         if comment:
             sql = "\n".join([comment, sql])
+        if self.debug and sample(self.debug_sample_rate):
+            logger.debug(sql)
         return execute(sql, params, many, context)

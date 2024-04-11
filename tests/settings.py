@@ -1,5 +1,3 @@
-import os
-
 SECRET_KEY = "test-key"
 
 INSTALLED_APPS = [

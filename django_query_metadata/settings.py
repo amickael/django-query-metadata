@@ -6,6 +6,8 @@ __all__ = [
     "QUERY_METADATA_ENABLED",
     "QUERY_METADATA_PREFIX",
     "QUERY_METADATA_SUFFIX",
+    "QUERY_METADATA_DEBUG",
+    "QUERY_METADATA_DEBUG_SAMPLE_RATE",
 ]
 
 QUERY_METADATA_ENABLED: bool = getattr(
@@ -30,4 +32,16 @@ QUERY_METADATA_EXTRA: Optional[dict] = getattr(
     settings,
     "QUERY_METADATA_EXTRA",
     None,
+)
+
+QUERY_METADATA_DEBUG: bool = getattr(
+    settings,
+    "QUERY_METADATA_DEBUG",
+    False,
+)
+
+QUERY_METADATA_DEBUG_SAMPLE_RATE: float = getattr(
+    settings,
+    "QUERY_METADATA_DEBUG_SAMPLE_RATE",
+    0,
 )

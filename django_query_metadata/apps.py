@@ -23,6 +23,10 @@ class DjangoTransformQuery(AppConfig):
         self.transformer.metadata_prefix = self.settings.QUERY_METADATA_PREFIX
         self.transformer.metadata_suffix = self.settings.QUERY_METADATA_SUFFIX
         self.transformer.extra_info = self.settings.QUERY_METADATA_EXTRA
+        self.transformer.debug = self.settings.QUERY_METADATA_DEBUG
+        self.transformer.debug_sample_rate = (
+            self.settings.QUERY_METADATA_DEBUG_SAMPLE_RATE
+        )
 
     def toggle_transform(self):
         self.configure_transformer()
@@ -37,9 +41,10 @@ class DjangoTransformQuery(AppConfig):
             "QUERY_METADATA_PREFIX": self.configure_transformer,
             "QUERY_METADATA_SUFFIX": self.configure_transformer,
             "QUERY_METADATA_EXTRA": self.configure_transformer,
+            "QUERY_METADATA_DEBUG": self.configure_transformer,
+            "QUERY_METADATA_DEBUG_SAMPLE_RATE": self.configure_transformer,
         }
-        action = setting_action_map.get(kwargs["setting"])
-        if action is None:
+        if (action := setting_action_map.get(kwargs["setting"])) is None:
             return
         importlib.reload(self.settings)
         action()
