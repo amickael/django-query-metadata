@@ -1,4 +1,5 @@
 import inspect
+import time
 from inspect import FrameInfo
 from typing import Callable, Optional
 
@@ -12,7 +13,7 @@ class QueryTransformer:
         metadata_prefix: Optional[str] = None,
         metadata_suffix: Optional[str] = None,
         extra_info: Optional[dict] = None,
-        format_func: Optional[Callable[[Optional[TraceInfo]], str]] = None,
+        format_func: Optional[Callable[[list[FrameInfo]], str]] = None,
     ):
         self.metadata_prefix = metadata_prefix
         self.metadata_suffix = metadata_suffix
@@ -20,26 +21,31 @@ class QueryTransformer:
         self.format_func = format_func if format_func else self.format
 
     @staticmethod
-    def parse_trace(stack: list[FrameInfo]) -> Optional[TraceInfo]:
-        origin = None
+    def parse_stack(stack: list[FrameInfo]) -> Optional[TraceInfo]:
         _prev = None
-        for frame_info in reversed(stack):
-            if "/django/db/models/" in frame_info.filename:
-                origin = _prev
+        src = None
+        for fi in reversed(stack):
+            if (_s := "/django/db/models/") in fi.filename and _s not in _prev.filename:
+                src = _prev
                 break
-            _prev = frame_info
+            _prev = fi
 
-        if not origin:
+        if not src:
             return None
 
         return {
-            "filename": origin.filename,
-            "line_no": origin.lineno,
-            "function": origin.function,
+            "filename": src.filename,
+            "line_no": src.lineno,
+            "function": src.function,
         }
 
-    def format(self, trace_info: Optional[TraceInfo]) -> str:
-        metadata = {**(trace_info or {}), **(self.extra_info or {})}
+    def format(self, stack: list[FrameInfo]) -> str:
+        trace_info = self.parse_stack(stack)
+        metadata = {
+            "ts": int(time.time()),
+            **(trace_info or {}),
+            **(self.extra_info or {}),
+        }
         comments = []
         for key, val in metadata.items():
             comments.append(f" - {key}: {val}")
@@ -55,12 +61,11 @@ class QueryTransformer:
         return "\n".join([prefix, *comments, suffix])
 
     def __call__(self, execute, sql, params, many, context):
-        trace_info = self.parse_trace(inspect.stack())
         # noinspection PyBroadException
         try:
-            comment = self.format_func(trace_info)
+            comment = self.format_func(inspect.stack())
         except Exception:
             comment = None
         if comment:
             sql = "\n".join([comment, sql])
-        print(execute, sql, params, many, context)
+        return execute(sql, params, many, context)
