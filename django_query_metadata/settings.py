@@ -41,6 +41,18 @@ QUERY_METADATA_EXTRA: Optional[dict] = getattr(
     None,
 )
 
+QUERY_METADATA_TRACE_SAMPLE_RATE: float = getattr(
+    settings,
+    "QUERY_METADATA_TRACE_SAMPLE_RATE",
+    0.1,
+)
+
+QUERY_METADATA_TRACE_MAX_DEPTH: int = getattr(
+    settings,
+    "QUERY_METADATA_TRACE_MAX_DEPTH",
+    20,
+)
+
 QUERY_METADATA_DEBUG: bool = getattr(
     settings,
     "QUERY_METADATA_DEBUG",

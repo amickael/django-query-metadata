@@ -44,6 +44,10 @@ class DjangoTransformQuery(AppConfig):
         self.transformer.metadata_prefix = self.settings.QUERY_METADATA_PREFIX
         self.transformer.metadata_suffix = self.settings.QUERY_METADATA_SUFFIX
         self.transformer.extra_info = self.settings.QUERY_METADATA_EXTRA
+        self.transformer.trace_sample_rate = (
+            self.settings.QUERY_METADATA_TRACE_SAMPLE_RATE
+        )
+        self.transformer.trace_max_depth = self.settings.QUERY_METADATA_TRACE_MAX_DEPTH
         self.transformer.debug = self.settings.QUERY_METADATA_DEBUG
         self.transformer.debug_sample_rate = (
             self.settings.QUERY_METADATA_DEBUG_SAMPLE_RATE

@@ -25,14 +25,16 @@ class QueryTransformer:
         extra_info: Optional[dict] = None,
         debug: bool = False,
         debug_sample_rate: float = 0,
-        max_stack_depth: int = 15,
+        trace_sample_rate: float = 0.1,
+        trace_max_depth: int = 20,
     ):
         self.metadata_prefix = metadata_prefix
         self.metadata_suffix = metadata_suffix
         self.extra_info = extra_info or {}
         self.debug = debug
         self.debug_sample_rate = debug_sample_rate
-        self.max_stack_depth = max_stack_depth
+        self.trace_sample_rate = trace_sample_rate
+        self.trace_max_depth = trace_max_depth
 
     @staticmethod
     def get_hostname() -> str:
@@ -40,13 +42,15 @@ class QueryTransformer:
             return hostname
         return socket.gethostname()
 
-    def parse_stack(self) -> Optional[TraceInfo]:
-        src_frame = None
+    def parse_trace(self) -> Optional[TraceInfo]:
+        if not sample(self.trace_sample_rate):
+            return None
 
+        src_frame = None
         _frame = inspect.currentframe()
         _depth = 0
         while _frame:
-            if _depth > self.max_stack_depth:
+            if _depth > self.trace_max_depth:
                 break
             if (
                 _frame.f_back
@@ -89,9 +93,18 @@ class QueryTransformer:
         return "\n".join([prefix, *comments, suffix])
 
     def __call__(self, execute, sql, params, many, context):
+        trace_info = {}
+        if sample(self.trace_sample_rate):
+            # noinspection PyBroadException
+            try:
+                trace_info = self.parse_trace() or {}
+            except Exception:
+                if self.debug:
+                    logger.exception("Encountered an error parsing code trace")
+
         # noinspection PyBroadException
         try:
-            comment = self.format(self.parse_stack() or {})
+            comment = self.format(trace_info)
         except Exception:
             comment = None
             if self.debug:
