@@ -2,8 +2,6 @@ import inspect
 import os
 import socket
 import time
-from functools import cache
-from inspect import FrameInfo
 from typing import Optional, TypedDict
 
 from django_query_metadata.utils import get_logger, sample
@@ -27,35 +25,14 @@ class QueryTransformer:
         extra_info: Optional[dict] = None,
         debug: bool = False,
         debug_sample_rate: float = 0,
+        max_stack_depth: int = 15,
     ):
         self.metadata_prefix = metadata_prefix
         self.metadata_suffix = metadata_suffix
-        self.extra_info = extra_info
+        self.extra_info = extra_info or {}
         self.debug = debug
         self.debug_sample_rate = debug_sample_rate
-
-    @staticmethod
-    def parse_stack(stack: list[FrameInfo]) -> Optional[TraceInfo]:
-        _prev = None
-        src = None
-        for fi in reversed(stack):
-            if (
-                _prev
-                and _DJANGO_MODELS_PATH in fi.filename
-                and _DJANGO_MODELS_PATH not in _prev
-            ):
-                src = _prev
-                break
-            _prev = fi
-
-        if not src:
-            return None
-
-        return {
-            "filename": src.filename,
-            "line_no": src.lineno,
-            "function": src.function,
-        }
+        self.max_stack_depth = max_stack_depth
 
     @staticmethod
     def get_hostname() -> str:
@@ -63,12 +40,40 @@ class QueryTransformer:
             return hostname
         return socket.gethostname()
 
-    def format(self, stack: list[FrameInfo]) -> str:
+    def parse_stack(self) -> Optional[TraceInfo]:
+        src_frame = None
+
+        _frame = inspect.currentframe()
+        _depth = 0
+        while _frame:
+            if _depth > self.max_stack_depth:
+                break
+            if (
+                _frame.f_back
+                and _DJANGO_MODELS_PATH not in _frame.f_back.f_code.co_filename
+                and _DJANGO_MODELS_PATH in _frame.f_code.co_filename
+            ):
+                src_frame = _frame.f_back
+                break
+            _frame = _frame.f_back
+            _prev = _frame
+            _depth += 1
+
+        if not src_frame:
+            return None
+
+        return {
+            "filename": src_frame.f_code.co_filename,
+            "line_no": src_frame.f_code.co_firstlineno,
+            "function": src_frame.f_code.co_name,
+        }
+
+    def format(self, trace_info: TraceInfo) -> str:
         metadata = {
             "ts": int(time.time()),
             "hostname": self.get_hostname(),
-            **(self.parse_stack(stack) or {}),
-            **(self.extra_info or {}),
+            **trace_info,
+            **self.extra_info,
         }
         comments = []
         for key, val in metadata.items():
@@ -87,7 +92,7 @@ class QueryTransformer:
     def __call__(self, execute, sql, params, many, context):
         # noinspection PyBroadException
         try:
-            comment = self.format(inspect.stack())
+            comment = self.format(self.parse_stack() or {})
         except Exception:
             comment = None
             if self.debug:
