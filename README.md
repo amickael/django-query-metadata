@@ -39,7 +39,7 @@ itself provides several layers of abstraction between the ORM and database it is
 exact origin of a query. Other Django plugins may provide further layers of abstraction that can also appear in the
 interpreter stack between the call to the ORM and ultimate query execution.
 
-For example:
+### Example query
 ```sql
 /*begin metadata
  - ts: 1712842955
@@ -51,6 +51,7 @@ end metadata*/
 SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 ```
 
+### Including extra information
 Extra information can be included in the metadata block by using the `QUERY_METADATA_EXTRA` setting. This setting can be
 set to a dictionary that will be formatted as `- key: value` in the metadata comment block. For example if we already had
 the `GIT_SHA` setting available in our application we can include it in the metadata comment by adding the following to
