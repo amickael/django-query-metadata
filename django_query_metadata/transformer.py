@@ -1,16 +1,15 @@
 import inspect
-import logging
 import os
 import socket
 import time
 from functools import cache
 from inspect import FrameInfo
-from typing import Callable, Optional, TypedDict
+from typing import Optional, TypedDict
 
-from django_query_metadata.utils import sample
+from django_query_metadata.utils import get_logger, sample
 
 _DJANGO_MODELS_PATH = "/django/db/models/"
-logger = logging.getLogger(__name__)
+logger = get_logger()
 
 
 class TraceInfo(TypedDict):
@@ -26,14 +25,12 @@ class QueryTransformer:
         metadata_prefix: Optional[str] = None,
         metadata_suffix: Optional[str] = None,
         extra_info: Optional[dict] = None,
-        format_func: Optional[Callable[[list[FrameInfo]], str]] = None,
         debug: bool = False,
         debug_sample_rate: float = 0,
     ):
         self.metadata_prefix = metadata_prefix
         self.metadata_suffix = metadata_suffix
         self.extra_info = extra_info
-        self.format_func = format_func if format_func else self.format
         self.debug = debug
         self.debug_sample_rate = debug_sample_rate
 
@@ -91,7 +88,7 @@ class QueryTransformer:
     def __call__(self, execute, sql, params, many, context):
         # noinspection PyBroadException
         try:
-            comment = self.format_func(inspect.stack())
+            comment = self.format(inspect.stack())
         except Exception:
             comment = None
             if self.debug:

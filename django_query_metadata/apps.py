@@ -1,9 +1,14 @@
 import importlib
+import typing
 
 from django.apps import AppConfig
 from django.core.signals import setting_changed
 from django.db.backends.signals import connection_created
+from django.utils.module_loading import import_string
 from django.utils.translation import gettext_lazy as _
+
+if typing.TYPE_CHECKING:
+    from django_query_metadata.transformer import QueryTransformer
 
 
 class DjangoTransformQuery(AppConfig):
@@ -12,14 +17,30 @@ class DjangoTransformQuery(AppConfig):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.transformer = None
+        self.transformer: typing.Optional["QueryTransformer"] = None
         self.settings = None
 
     def mount_transformer(self, connection, **kwargs):
         if self.transformer not in connection.execute_wrappers:
             connection.execute_wrappers.insert(0, self.transformer)
 
-    def configure_transformer(self):
+    def init_transformer(self):
+        from django_query_metadata.transformer import QueryTransformer
+
+        transformer_cls = None
+        if self.settings.QUERY_METADATA_TRANSFORMER:
+            _transformer_cls = import_string(self.settings.QUERY_METADATA_TRANSFORMER)
+            if issubclass(_transformer_cls, QueryTransformer):
+                transformer_cls = _transformer_cls
+
+        if transformer_cls is None:
+            transformer_cls = QueryTransformer
+
+        self.transformer = transformer_cls()
+
+    def config_transformer(self):
+        if not self.transformer:
+            return
         self.transformer.metadata_prefix = self.settings.QUERY_METADATA_PREFIX
         self.transformer.metadata_suffix = self.settings.QUERY_METADATA_SUFFIX
         self.transformer.extra_info = self.settings.QUERY_METADATA_EXTRA
@@ -28,32 +49,24 @@ class DjangoTransformQuery(AppConfig):
             self.settings.QUERY_METADATA_DEBUG_SAMPLE_RATE
         )
 
-    def toggle_transform(self):
-        self.configure_transformer()
+    def init(self, init_transformer: bool = True):
+        if init_transformer:
+            self.init_transformer()
+        self.config_transformer()
         if self.settings.QUERY_METADATA_ENABLED:
             connection_created.connect(self.mount_transformer)
         else:
             connection_created.disconnect(self.mount_transformer)
 
     def reload_settings(self, **kwargs):
-        setting_action_map = {
-            "QUERY_METADATA_ENABLED": self.toggle_transform,
-            "QUERY_METADATA_PREFIX": self.configure_transformer,
-            "QUERY_METADATA_SUFFIX": self.configure_transformer,
-            "QUERY_METADATA_EXTRA": self.configure_transformer,
-            "QUERY_METADATA_DEBUG": self.configure_transformer,
-            "QUERY_METADATA_DEBUG_SAMPLE_RATE": self.configure_transformer,
-        }
-        if (action := setting_action_map.get(kwargs["setting"])) is None:
+        if not (setting := kwargs["setting"]).startswith("QUERY_METADATA_"):
             return
         importlib.reload(self.settings)
-        action()
+        self.init(init_transformer=(setting == "QUERY_METADATA_TRANSFORMER"))
 
     def ready(self):
         from django_query_metadata import settings as app_settings
-        from django_query_metadata.transformer import QueryTransformer
 
         self.settings = app_settings
-        self.transformer = QueryTransformer()
-        self.toggle_transform()
+        self.init()
         setting_changed.connect(self.reload_settings)

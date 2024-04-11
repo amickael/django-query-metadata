@@ -6,6 +6,7 @@ __all__ = [
     "QUERY_METADATA_ENABLED",
     "QUERY_METADATA_PREFIX",
     "QUERY_METADATA_SUFFIX",
+    "QUERY_METADATA_TRANSFORMER",
     "QUERY_METADATA_DEBUG",
     "QUERY_METADATA_DEBUG_SAMPLE_RATE",
 ]
@@ -26,6 +27,12 @@ QUERY_METADATA_SUFFIX: Optional[str] = getattr(
     settings,
     "QUERY_METADATA_SUFFIX",
     "end metadata",
+)
+
+QUERY_METADATA_TRANSFORMER: Optional[str] = getattr(
+    settings,
+    "QUERY_METADATA_TRANSFORMER",
+    None,
 )
 
 QUERY_METADATA_EXTRA: Optional[dict] = getattr(
