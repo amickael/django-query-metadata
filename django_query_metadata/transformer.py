@@ -56,7 +56,6 @@ class QueryTransformer:
                 src_frame = _frame.f_back
                 break
             _frame = _frame.f_back
-            _prev = _frame
             _depth += 1
 
         if not src_frame:
