@@ -56,11 +56,10 @@ class QueryTransformer:
         return socket.gethostname()
 
     def format(self, stack: list[FrameInfo]) -> str:
-        trace_info = self.parse_stack(stack)
         metadata = {
             "ts": int(time.time()),
             "hostname": self.get_hostname(),
-            **(trace_info or {}),
+            **(self.parse_stack(stack) or {}),
             **(self.extra_info or {}),
         }
         comments = []
