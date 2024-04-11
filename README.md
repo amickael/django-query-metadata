@@ -5,7 +5,7 @@ Add metadata to database queries as comments
 
 ### Dependencies
 * Python `>=3.9`
-* Django `>=3.2, <5.0`
+* Django `>=3.2, <5.1`
 
 ### Installation
 Add the app to Django's `INSTALLED_APPS` in your project's `settings.py`:
