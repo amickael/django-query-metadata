@@ -59,9 +59,7 @@ the project's `settings.py`:
 
 ```python
 GIT_SHA = 'f62ef34d1eae010b2a0bcf184c38504192922c01'  # Example value
-
 ...
-
 QUERY_METADATA_EXTRA = {
     'git_sha': GIT_SHA,
 }

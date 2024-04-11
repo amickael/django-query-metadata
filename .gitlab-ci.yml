@@ -33,6 +33,9 @@ stages:
 test:
   extends: .use-poetry
   stage: test
+  only:
+    changes:
+      - '*.py'
   image: "python:$VERSION-slim"
   script:
     - poetry run tox
