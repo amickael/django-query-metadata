@@ -1,9 +1,14 @@
 import inspect
+import os
+import socket
 import time
+from functools import cache
 from inspect import FrameInfo
 from typing import Callable, Optional
 
 from django_query_metadata.types import TraceInfo
+
+_DJANGO_MODELS_PATH = "/django/db/models/"
 
 
 # https://docs.djangoproject.com/en/dev/topics/db/instrumentation/
@@ -25,7 +30,11 @@ class QueryTransformer:
         _prev = None
         src = None
         for fi in reversed(stack):
-            if (_s := "/django/db/models/") in fi.filename and _s not in _prev.filename:
+            if (
+                _prev
+                and _DJANGO_MODELS_PATH in fi.filename
+                and _DJANGO_MODELS_PATH not in _prev
+            ):
                 src = _prev
                 break
             _prev = fi
@@ -39,10 +48,18 @@ class QueryTransformer:
             "function": src.function,
         }
 
+    @staticmethod
+    @cache
+    def get_hostname() -> str:
+        if hostname := os.getenv("HOSTNAME"):
+            return hostname
+        return socket.gethostname()
+
     def format(self, stack: list[FrameInfo]) -> str:
         trace_info = self.parse_stack(stack)
         metadata = {
             "ts": int(time.time()),
+            "hostname": self.get_hostname(),
             **(trace_info or {}),
             **(self.extra_info or {}),
         }
