@@ -16,7 +16,11 @@ INSTALLED_APPS = [
     ...
 ]
 ```
-For more information on this setting see the [Django docs](https://docs.djangoproject.com/en/dev/ref/settings/#std-setting-INSTALLED_APPS).
+
+`django_query_metadata` should be listed as high as possible in your project's `INSTALLED_APPS` to ensure that query
+metadata is injected into SQL queries executed by downstream applications during initialization.
+
+For more information see the [Django docs](https://docs.djangoproject.com/en/dev/ref/settings/#std-setting-INSTALLED_APPS).
 
 
 ## Settings
