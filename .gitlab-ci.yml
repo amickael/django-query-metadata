@@ -30,20 +30,9 @@ stages:
       - .venv
       - .tox
 
-.test:
-  rules:
-    - changes:
-        - "*.md"
-      when: never
-    - if: $CI_COMMIT_BRANCH == "main"
-      when: always
-    - if: $_CI_COMMIT_TAG
-      when: always
-
 test:
   extends:
     - .use-poetry
-    - .test
   stage: test
   script:
     - poetry run tox
@@ -58,7 +47,6 @@ test:
 coverage:
   extends:
     - .use-poetry
-    - .test
   stage: test
   needs:
     - test
@@ -75,7 +63,6 @@ coverage:
 lint:
   extends:
     - .use-poetry
-    - .test
   stage: test
   needs:
     - test
