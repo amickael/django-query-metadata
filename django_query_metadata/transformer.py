@@ -52,9 +52,6 @@ class QueryTransformer:
         return zlib.adler32(value.encode())
 
     def parse_trace(self) -> Optional[TraceInfo]:
-        if not sample(self.trace_sample_rate):
-            return None
-
         caller = None
         _mark = False
         _depth = 0
