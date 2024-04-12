@@ -1,7 +1,8 @@
 import inspect
 import os
 import socket
-import time
+import zlib
+from functools import lru_cache
 from types import FrameType
 from typing import Optional, TypedDict
 
@@ -30,6 +31,7 @@ class QueryTransformer:
         trace_sample_rate: float = 1,
         trace_max_depth: int = 20,
         exclude_external_deps: bool = True,
+        excluded_checksums: Optional[list[int]] = None,
     ):
         self.metadata_prefix = metadata_prefix
         self.metadata_suffix = metadata_suffix
@@ -39,12 +41,20 @@ class QueryTransformer:
         self.trace_sample_rate = trace_sample_rate
         self.trace_max_depth = trace_max_depth
         self.exclude_external_deps = exclude_external_deps
+        self.excluded_checksums = (
+            set(excluded_checksums) if excluded_checksums else None
+        )
 
     @staticmethod
     def get_hostname() -> str:
         if hostname := os.getenv("HOSTNAME"):
             return hostname
         return socket.gethostname()
+
+    @staticmethod
+    @lru_cache(maxsize=128)
+    def get_checksum(value: str) -> int:
+        return zlib.adler32(value.encode())
 
     def is_caller_origin(self, frame: FrameType) -> bool:
         if not frame.f_back:
@@ -105,7 +115,7 @@ class QueryTransformer:
 
         return "\n".join([prefix, *comments, suffix])
 
-    def __call__(self, execute, sql, params, many, context):
+    def call(self, execute, sql, params, many, context):
         trace_info = {}
         if sample(self.trace_sample_rate):
             # noinspection PyBroadException
@@ -127,3 +137,17 @@ class QueryTransformer:
         if self.debug and sample(self.debug_sample_rate):
             logger.debug(sql)
         return execute(sql, params, many, context)
+
+    def __call__(self, execute, sql, params, many, context):
+        if (
+            self.excluded_checksums
+            and self.get_checksum(sql) in self.excluded_checksums
+        ):
+            return execute(sql, params, many, context)
+
+        # noinspection PyBroadException
+        try:
+            return self.call(execute, sql, params, many, context)
+        except Exception:
+            logger.exception("Encountered an error during query metadata injection")
+            return execute(sql, params, many, context)
