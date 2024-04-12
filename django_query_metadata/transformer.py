@@ -59,7 +59,7 @@ class QueryTransformer:
         _mark = False
         _depth = 0
         _frame = inspect.currentframe()
-        while _frame:
+        while _frame and _frame.f_back:
             if _depth > self.trace_max_depth:
                 break
             _frame = _frame.f_back
