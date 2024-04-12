@@ -23,15 +23,15 @@ metadata is injected into SQL queries executed by downstream applications during
 For more information see the [Django docs](https://docs.djangoproject.com/en/dev/ref/settings/#std-setting-INSTALLED_APPS).
 
 ## Usage
-Metadata will be injected into queries as soon as the application is installed. The default format is:
+Metadata will be injected into queries as soon as the application is installed. The default format is compatible with
+Percona Monitoring and Management [custom filter groups](https://docs.percona.com/percona-monitoring-and-management/get-started/query-analytics.html#custom-filter-groups):
 ```sql
-/*begin metadata
- - ts: <Unix timestamp>
- - hostname: <Value of os.getenv('HOSTNAME') or socket.gethostname()>
- - filename: <Absolute file path to file that initiated this query>
- - line_no: <Line number of above file that initiated this query>
- - function: <Name of function that initiated this query>
-end metadata*/
+/*
+Hostname='<Value of os.getenv('HOSTNAME') or socket.gethostname()>'
+FileName='<Absolute file path to file that initiated this query>'
+LineNo='<Line number of above file that initiated this query>'
+Function='<Name of function that initiated this query>'
+*/
 ```
 
 ### Code tracing
@@ -47,13 +47,12 @@ however setting this value below `15` will likely result in missing code traces.
 
 ### Example query
 ```sql
-/*begin metadata
- - ts: 1712842955
- - hostname: zapier-worker-node-abc123def-789xyz
- - filename: /zapier/backend/zapier/customuser/models.py
- - line_no: 1204
- - function: get_default_account
-end metadata*/
+/*
+Hostname='zapier-worker-node-abc123def-789xyz'
+FileName='/zapier/backend/zapier/customuser/models.py'
+LineNo='1185'
+Function='get_default_account'
+*/
 SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 ```
 
@@ -67,20 +66,19 @@ the project's `settings.py`:
 GIT_SHA = 'f62ef34d1eae010b2a0bcf184c38504192922c01'  # Example value
 ...
 QUERY_METADATA_EXTRA = {
-    'git_sha': GIT_SHA,
+    'GitSHA': GIT_SHA,
 }
 ```
 
 Which would result in a metadata comment like:
 ```sql
-/*begin metadata
- - ts: 1712842955
- - hostname: zapier-worker-node-abc123def-789xyz
- - filename: /zapier/backend/zapier/customuser/models.py
- - line_no: 1204
- - function: get_default_account
- - git_sha: f62ef34d1eae010b2a0bcf184c38504192922c01
-end metadata*/
+/*
+Hostname='zapier-worker-node-abc123def-789xyz'
+FileName='/zapier/backend/zapier/customuser/models.py'
+LineNo='1185'
+Function='get_default_account'
+GitSHA='f62ef34d1eae010b2a0bcf184c38504192922c01'
+*/
 SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 ```
 
@@ -88,15 +86,15 @@ SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`ow
 
 This package provides several settings that can be specified in your project's `settings.py`:
 
-| Key                                    | Description                                                                                                                                                                                                        | Type             | Default            |
-|----------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------|--------------------|
-| `QUERY_METADATA_ENABLED`               | Enable or disable metadata in SQL queries                                                                                                                                                                          | `bool`           | `True`             |
-| `QUERY_METADATA_PREFIX`                | Prefix at the beginning of the metadata comment block                                                                                                                                                              | `str`            | `"begin metadata"` |
-| `QUERY_METADATA_SUFFIX`                | Suffix at the end of the metadata comment block                                                                                                                                                                    | `str`            | `"end metadata"`   |
-| `QUERY_METADATA_EXTRA`                 | Dictionary of extra information to include in the metadata comment, will be formatted as `- key: value`                                                                                                            | `Optional[dict]` | None               |
-| `QUERY_METADATA_TRACE_SAMPLE_RATE`     | Sample rate of code tracing comments in queries, decreasing this value may improve performance. `0` disables code tracing, and `1` enables for all queries                                                         | `float`          | `1`                |
-| `QUERY_METADATA_TRACE_MAX_DEPTH`       | Max number of frames to evaluate during code tracing, lowering this value may improve performance, but below `15` will likely result in missing traces                                                             | `int`            | `20`               |
-| `QUERY_METADATA_EXCLUDE_EXTERNAL_DEPS` | Exclude external dependencies in `site-packages` from code tracing, enabling this setting greatly increases the accuracy of code tracing but will cause queries generated by third-party packages to miss metadata | `bool`           | `True`             |
-| `QUERY_METADATA_TRANSFORMER`           | Dot-notated path to `QueryTransformer` class to use for formatting and injecting metadata comments, `None` defaults to the built-in `django_query_metadata.QueryTransformer`                                       | `Optional[str]`  | `None`             |
-| `QUERY_METADATA_DEBUG`                 | Enable debug logs displaying formatted SQL text and formatting exceptions                                                                                                                                          | `bool`           | `False`            |
-| `QUERY_METADATA_DEBUG_SAMPLE_RATE`     | Apply sampling to debug logging of SQL text, value should be between `0-1`. `0` disables all SQL logging and `1` enables for all queries                                                                           | `float`          | `0`                |
+| Key                                    | Description                                                                                                                                                                                                        | Type             | Default |
+|----------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------|---------|
+| `QUERY_METADATA_ENABLED`               | Enable or disable metadata in SQL queries                                                                                                                                                                          | `bool`           | `True`  |
+| `QUERY_METADATA_PREFIX`                | Prefix at the beginning of the metadata comment block                                                                                                                                                              | `Optional[str]`  | `None`  |
+| `QUERY_METADATA_SUFFIX`                | Suffix at the end of the metadata comment block                                                                                                                                                                    | `Optional[str]`  | `None`  |
+| `QUERY_METADATA_EXTRA`                 | Dictionary of extra information to include in the metadata comment, will be formatted as `- key: value`                                                                                                            | `Optional[dict]` | None    |
+| `QUERY_METADATA_TRACE_SAMPLE_RATE`     | Sample rate of code tracing comments in queries, decreasing this value may improve performance. `0` disables code tracing, and `1` enables for all queries                                                         | `float`          | `1`     |
+| `QUERY_METADATA_TRACE_MAX_DEPTH`       | Max number of frames to evaluate during code tracing, lowering this value may improve performance, but below `15` will likely result in missing traces                                                             | `int`            | `20`    |
+| `QUERY_METADATA_EXCLUDE_EXTERNAL_DEPS` | Exclude external dependencies in `site-packages` from code tracing, enabling this setting greatly increases the accuracy of code tracing but will cause queries generated by third-party packages to miss metadata | `bool`           | `True`  |
+| `QUERY_METADATA_TRANSFORMER`           | Dot-notated path to `QueryTransformer` class to use for formatting and injecting metadata comments, `None` defaults to the built-in `django_query_metadata.QueryTransformer`                                       | `Optional[str]`  | `None`  |
+| `QUERY_METADATA_DEBUG`                 | Enable debug logs displaying formatted SQL text and formatting exceptions                                                                                                                                          | `bool`           | `False` |
+| `QUERY_METADATA_DEBUG_SAMPLE_RATE`     | Apply sampling to debug logging of SQL text, value should be between `0-1`. `0` disables all SQL logging and `1` enables for all queries                                                                           | `float`          | `0`     |

@@ -13,9 +13,9 @@ logger = get_logger()
 
 
 class TraceInfo(TypedDict):
-    filename: str
-    line_no: int
-    function: str
+    FileName: str
+    LineNo: int
+    Function: str
 
 
 # https://docs.djangoproject.com/en/dev/topics/db/instrumentation/
@@ -80,21 +80,20 @@ class QueryTransformer:
             return None
 
         return {
-            "filename": caller.f_code.co_filename,
-            "line_no": caller.f_code.co_firstlineno,
-            "function": caller.f_code.co_name,
+            "FileName": caller.f_code.co_filename,
+            "LineNo": caller.f_code.co_firstlineno,
+            "Function": caller.f_code.co_name,
         }
 
     def format(self, trace_info: TraceInfo) -> str:
         metadata = {
-            "ts": int(time.time()),
-            "hostname": self.get_hostname(),
+            "Hostname": self.get_hostname(),
             **trace_info,
             **self.extra_info,
         }
         comments = []
         for key, val in metadata.items():
-            comments.append(f" - {key}: {val}")
+            comments.append(f"{key}='{val}'")
 
         prefix = "/*"
         if isinstance(self.metadata_prefix, str):
