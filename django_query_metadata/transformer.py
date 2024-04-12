@@ -33,8 +33,8 @@ class QueryTransformer:
         exclude_external_deps: bool = True,
         excluded_checksums: Optional[list[int]] = None,
     ):
-        self.metadata_prefix = metadata_prefix
-        self.metadata_suffix = metadata_suffix
+        self.metadata_prefix = metadata_prefix or ""
+        self.metadata_suffix = metadata_suffix or ""
         self.extra_info = extra_info or {}
         self.debug = debug
         self.debug_sample_rate = debug_sample_rate
@@ -96,24 +96,19 @@ class QueryTransformer:
         }
 
     def format(self, trace_info: TraceInfo) -> str:
-        metadata = {
+        _meta = {
             "Hostname": self.get_hostname(),
             **trace_info,
             **self.extra_info,
         }
-        comments = []
-        for key, val in metadata.items():
-            comments.append(f"{key}='{val}'")
-
-        prefix = "/*"
-        if isinstance(self.metadata_prefix, str):
-            prefix += self.metadata_prefix
-
-        suffix = "*/"
-        if isinstance(self.metadata_suffix, str):
-            suffix = self.metadata_suffix + suffix
-
-        return "\n".join([prefix, *comments, suffix])
+        _body = "\n".join([f"{key}='{val}'" for key, val in _meta.items()])
+        _prefix = self.metadata_prefix
+        _suffix = self.metadata_suffix
+        for _s in ["/*", "*/"]:
+            _body = _body.replace(_s, "")
+            _prefix = _prefix.replace(_s, "")
+            _suffix = _suffix.replace(_s, "")
+        return "\n".join([f"/*{_prefix}", _body, f"{_suffix}*/"])
 
     def call(self, execute, sql, params, many, context):
         trace_info = {}
