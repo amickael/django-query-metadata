@@ -34,6 +34,7 @@ test:
   extends:
     - .use-poetry
   stage: test
+  image: "python:$VERSION-slim"
   script:
     - poetry run tox
   parallel:
@@ -48,8 +49,6 @@ coverage:
   extends:
     - .use-poetry
   stage: test
-  needs:
-    - test
   script:
     - poetry run tox -e coverage
   coverage: '/(?i)total.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'
@@ -64,8 +63,6 @@ lint:
   extends:
     - .use-poetry
   stage: test
-  needs:
-    - test
   script:
     - poetry run tox -e black,isort,mypy
 
