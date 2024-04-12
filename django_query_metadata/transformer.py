@@ -33,17 +33,15 @@ class QueryTransformer:
         exclude_external_deps: bool = True,
         excluded_checksums: Optional[list[int]] = None,
     ):
-        self.metadata_prefix = metadata_prefix or ""
-        self.metadata_suffix = metadata_suffix or ""
-        self.extra_info = extra_info or {}
+        self.metadata_prefix = metadata_prefix
+        self.metadata_suffix = metadata_suffix
+        self.extra_info = extra_info
         self.debug = debug
         self.debug_sample_rate = debug_sample_rate
         self.trace_sample_rate = trace_sample_rate
         self.trace_max_depth = trace_max_depth
         self.exclude_external_deps = exclude_external_deps
-        self.excluded_checksums = (
-            set(excluded_checksums) if excluded_checksums else None
-        )
+        self.excluded_checksums = excluded_checksums
 
     @staticmethod
     def get_hostname() -> str:
@@ -99,11 +97,11 @@ class QueryTransformer:
         _meta = {
             "Hostname": self.get_hostname(),
             **trace_info,
-            **self.extra_info,
+            **(self.extra_info or {}),
         }
         _body = "\n".join([f"{key}='{val}'" for key, val in _meta.items()])
-        _prefix = self.metadata_prefix
-        _suffix = self.metadata_suffix
+        _prefix = self.metadata_prefix or ""
+        _suffix = self.metadata_suffix or ""
         for _s in ["/*", "*/"]:
             _body = _body.replace(_s, "")
             _prefix = _prefix.replace(_s, "")
