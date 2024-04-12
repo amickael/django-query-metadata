@@ -23,13 +23,13 @@ QUERY_METADATA_ENABLED: bool = getattr(
 QUERY_METADATA_PREFIX: Optional[str] = getattr(
     settings,
     "QUERY_METADATA_PREFIX",
-    "begin metadata",
+    None,
 )
 
 QUERY_METADATA_SUFFIX: Optional[str] = getattr(
     settings,
     "QUERY_METADATA_SUFFIX",
-    "end metadata",
+    None,
 )
 
 QUERY_METADATA_TRANSFORMER: Optional[str] = getattr(
