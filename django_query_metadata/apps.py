@@ -47,6 +47,9 @@ class DjangoTransformQuery(AppConfig):
         self.transformer.metadata_suffix = self.settings.QUERY_METADATA_SUFFIX
 
         # Extra info
+        self.transformer.excluded_checksums = (
+            self.settings.QUERY_METADATA_EXCLUDED_CHECKSUMS
+        )
         self.transformer.extra_info = self.settings.QUERY_METADATA_EXTRA
 
         # Code tracing
