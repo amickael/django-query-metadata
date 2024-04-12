@@ -1,6 +1,8 @@
 # Django Query Metadata
 Add metadata to database queries as comments
 
+[[_TOC_]]
+
 ## Getting Started
 
 ### Dependencies
@@ -99,3 +101,13 @@ This package provides several settings that can be specified in your project's `
 | `QUERY_METADATA_TRANSFORMER`           | Dot-notated path to `QueryTransformer` class to use for formatting and injecting metadata comments, `None` defaults to the built-in `django_query_metadata.QueryTransformer`                                       | `Optional[str]`  | `None`  |
 | `QUERY_METADATA_DEBUG`                 | Enable debug logs displaying formatted SQL text and formatting exceptions                                                                                                                                          | `bool`           | `False` |
 | `QUERY_METADATA_DEBUG_SAMPLE_RATE`     | Apply sampling to debug logging of SQL text, value should be between `0-1`. `0` disables all SQL logging and `1` enables for all queries                                                                           | `float`          | `0`     |
+
+
+## Development
+
+This project uses `asdf` to manage dependencies, run `asdf install` to get started.
+
+Install Python dependencies using `poetry install`.
+
+Add tests to the `tests` directory, to run tests use `poetry run tox`. To publish a new release [add a new tag in
+GitLab](https://gitlab.com/zapier/team-state/django-query-metadata/-/tags/new).
