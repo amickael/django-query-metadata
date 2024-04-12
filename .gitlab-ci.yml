@@ -34,6 +34,7 @@ test:
   extends:
     - .use-poetry
   stage: test
+  image: "python:$VERSION-slim"
   script:
     - poetry run tox
   parallel:
