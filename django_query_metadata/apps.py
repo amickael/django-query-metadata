@@ -41,13 +41,24 @@ class DjangoTransformQuery(AppConfig):
     def config_transformer(self):
         if not self.transformer:
             return
+
+        # Prefix / suffix
         self.transformer.metadata_prefix = self.settings.QUERY_METADATA_PREFIX
         self.transformer.metadata_suffix = self.settings.QUERY_METADATA_SUFFIX
+
+        # Extra info
         self.transformer.extra_info = self.settings.QUERY_METADATA_EXTRA
+
+        # Code tracing
         self.transformer.trace_sample_rate = (
             self.settings.QUERY_METADATA_TRACE_SAMPLE_RATE
         )
         self.transformer.trace_max_depth = self.settings.QUERY_METADATA_TRACE_MAX_DEPTH
+        self.transformer.exclude_external_deps = (
+            self.settings.QUERY_METADATA_EXCLUDE_EXTERNAL_DEPS
+        )
+
+        # Debug
         self.transformer.debug = self.settings.QUERY_METADATA_DEBUG
         self.transformer.debug_sample_rate = (
             self.settings.QUERY_METADATA_DEBUG_SAMPLE_RATE
