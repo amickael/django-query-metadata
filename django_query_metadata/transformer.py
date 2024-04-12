@@ -3,7 +3,6 @@ import os
 import socket
 import zlib
 from functools import lru_cache
-from types import FrameType
 from typing import Optional, TypedDict
 
 from django_query_metadata.utils import get_logger, sample
@@ -30,7 +29,6 @@ class QueryTransformer:
         debug_sample_rate: float = 0,
         trace_sample_rate: float = 1,
         trace_max_depth: int = 20,
-        exclude_external_deps: bool = True,
         excluded_checksums: Optional[list[int]] = None,
     ):
         self.metadata_prefix = metadata_prefix
@@ -40,7 +38,6 @@ class QueryTransformer:
         self.debug_sample_rate = debug_sample_rate
         self.trace_sample_rate = trace_sample_rate
         self.trace_max_depth = trace_max_depth
-        self.exclude_external_deps = exclude_external_deps
         self.excluded_checksums = excluded_checksums
 
     @staticmethod
@@ -54,35 +51,29 @@ class QueryTransformer:
     def get_checksum(value: str) -> int:
         return zlib.adler32(value.encode())
 
-    def is_caller_origin(self, frame: FrameType) -> bool:
-        if not frame.f_back:
-            return False
-        if _DJANGO_MODELS_PATH in frame.f_back.f_code.co_filename:
-            return False
-        if _DJANGO_MODELS_PATH not in frame.f_code.co_filename:
-            return False
-        if (
-            self.exclude_external_deps
-            and _SITE_PACKAGES_PATH in frame.f_back.f_code.co_filename
-        ):
-            return False
-        return True
-
     def parse_trace(self) -> Optional[TraceInfo]:
         if not sample(self.trace_sample_rate):
             return None
 
         caller = None
-        _frame = inspect.currentframe()
+        _mark = False
         _depth = 0
+        _frame = inspect.currentframe()
         while _frame:
             if _depth > self.trace_max_depth:
                 break
-            if self.is_caller_origin(_frame):
-                caller = _frame.f_back
-                break
             _frame = _frame.f_back
             _depth += 1
+            if not _mark:
+                if _DJANGO_MODELS_PATH in _frame.f_code.co_filename:
+                    _mark = True
+                continue
+            if _DJANGO_MODELS_PATH in _frame.f_code.co_filename:
+                continue
+            if _SITE_PACKAGES_PATH in _frame.f_code.co_filename:
+                continue
+            caller = _frame
+            break
 
         if not caller:
             return None

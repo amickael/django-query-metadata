@@ -29,7 +29,7 @@ class TransformerTestCase(TestCase):
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(*call_args)
 
-    def test_comment_delimters(self):
+    def test_comment_delimiters(self):
         self.transformer.metadata_prefix = "begin"
         self.transformer.metadata_suffix = "end"
 
