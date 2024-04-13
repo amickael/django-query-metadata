@@ -78,3 +78,15 @@ class TransformerTestCase(TestCase):
             f"/*\nHostname='testhost'\nFileName='/src/apps/polls/models.py'\nLineNo='156'\nFunction='get_users'\n*/\n{sql}",
             *call_args[1:],
         )
+
+    @patch.object(inspect, "currentframe", return_value=DEEP_TRACE)
+    def test_trace_max_depth(self, _):
+        self.transformer.trace_max_depth = 4
+        sql = "SELECT * FROM foo WHERE id = %s;"
+        call_args: tuple = (sql, (1,), False, {})
+
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(
+            f"/*\nHostname='testhost'\n*/\n{sql}",
+            *call_args[1:],
+        )
