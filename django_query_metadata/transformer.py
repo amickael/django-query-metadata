@@ -25,7 +25,6 @@ class QueryTransformer:
         metadata_prefix: Optional[str] = None,
         metadata_suffix: Optional[str] = None,
         extra_info: Optional[dict] = None,
-        debug: bool = False,
         debug_sample_rate: float = 0,
         trace_sample_rate: float = 1,
         trace_max_depth: int = 20,
@@ -34,11 +33,12 @@ class QueryTransformer:
         self.metadata_prefix = metadata_prefix
         self.metadata_suffix = metadata_suffix
         self.extra_info = extra_info
-        self.debug = debug
         self.debug_sample_rate = debug_sample_rate
         self.trace_sample_rate = trace_sample_rate
         self.trace_max_depth = trace_max_depth
-        self.excluded_checksums = excluded_checksums
+        self.excluded_checksums = (
+            set(excluded_checksums) if excluded_checksums else None
+        )
 
     @staticmethod
     def get_hostname() -> str:
@@ -50,6 +50,13 @@ class QueryTransformer:
     @lru_cache(maxsize=128)
     def get_checksum(value: str) -> int:
         return zlib.adler32(value.encode())
+
+    def is_excluded(self, sql: str) -> bool:
+        if not self.excluded_checksums:
+            return False
+        if not isinstance(self.excluded_checksums, set):
+            self.excluded_checksums = set(self.excluded_checksums)
+        return self.get_checksum(sql) in self.excluded_checksums
 
     def parse_trace(self) -> Optional[TraceInfo]:
         caller = None
@@ -96,39 +103,24 @@ class QueryTransformer:
             _suffix = _suffix.replace(_s, "")
         return "\n".join([f"/*{_prefix}", _body, f"{_suffix}*/"])
 
-    def call(self, execute, sql, params, many, context):
+    def __call__(self, execute, sql, params, many, context):
+        if self.is_excluded(sql):
+            return execute(sql, params, many, context)
+
         trace_info = {}
         if sample(self.trace_sample_rate):
-            # noinspection PyBroadException
             try:
                 trace_info = self.parse_trace() or {}
             except Exception:
-                if self.debug:
-                    logger.exception("Encountered an error parsing code trace")
+                logger.exception("Encountered an error parsing code trace")
 
-        # noinspection PyBroadException
         try:
             comment = self.format(trace_info)
         except Exception:
             comment = None
-            if self.debug:
-                logger.exception("Encountered an error formatting SQL metadata comment")
+            logger.exception("Encountered an error formatting SQL metadata comment")
         if comment:
             sql = "\n".join([comment, sql])
-        if self.debug and sample(self.debug_sample_rate):
+        if sample(self.debug_sample_rate):
             logger.debug(sql)
         return execute(sql, params, many, context)
-
-    def __call__(self, execute, sql, params, many, context):
-        if (
-            self.excluded_checksums
-            and self.get_checksum(sql) in self.excluded_checksums
-        ):
-            return execute(sql, params, many, context)
-
-        # noinspection PyBroadException
-        try:
-            return self.call(execute, sql, params, many, context)
-        except Exception:
-            logger.exception("Encountered an error during query metadata injection")
-            return execute(sql, params, many, context)

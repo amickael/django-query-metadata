@@ -59,7 +59,6 @@ class DjangoTransformQuery(AppConfig):
         self.transformer.trace_max_depth = self.settings.QUERY_METADATA_TRACE_MAX_DEPTH
 
         # Debug
-        self.transformer.debug = self.settings.QUERY_METADATA_DEBUG
         self.transformer.debug_sample_rate = (
             self.settings.QUERY_METADATA_DEBUG_SAMPLE_RATE
         )

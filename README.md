@@ -98,7 +98,6 @@ This package provides several settings that can be specified in your project's `
 | `QUERY_METADATA_TRACE_SAMPLE_RATE`     | Sample rate of code tracing comments in queries, decreasing this value may improve performance. `0` disables code tracing, and `1` enables for all queries                                                         | `float`          | `1`     |
 | `QUERY_METADATA_TRACE_MAX_DEPTH`       | Max number of frames to evaluate during code tracing, lowering this value may improve performance, but below `15` will likely result in missing traces                                                             | `int`            | `20`    |
 | `QUERY_METADATA_TRANSFORMER`           | Dot-notated path to `QueryTransformer` class to use for formatting and injecting metadata comments, `None` defaults to the built-in `django_query_metadata.QueryTransformer`                                       | `Optional[str]`  | `None`  |
-| `QUERY_METADATA_DEBUG`                 | Enable debug logs displaying formatted SQL text and formatting exceptions                                                                                                                                          | `bool`           | `False` |
 | `QUERY_METADATA_DEBUG_SAMPLE_RATE`     | Apply sampling to debug logging of SQL text, value should be between `0-1`. `0` disables all SQL logging and `1` enables for all queries                                                                           | `float`          | `0`     |
 
 
