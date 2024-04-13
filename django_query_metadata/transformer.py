@@ -88,13 +88,8 @@ class QueryTransformer:
             "Function": caller.f_code.co_name,
         }
 
-    def format(self, trace_info: TraceInfo) -> str:
-        _meta = {
-            "Hostname": self.get_hostname(),
-            **trace_info,
-            **(self.extra_info or {}),
-        }
-        _body = "\n".join([f"{key}='{val}'" for key, val in _meta.items()])
+    def format(self, **meta) -> str:
+        _body = "\n".join([f"{key}='{val}'" for key, val in meta.items()])
         _prefix = self.metadata_prefix or ""
         _suffix = self.metadata_suffix or ""
         for _s in ["/*", "*/"]:
@@ -103,19 +98,33 @@ class QueryTransformer:
             _suffix = _suffix.replace(_s, "")
         return "\n".join([f"/*{_prefix}", _body, f"{_suffix}*/"])
 
+    def get_default_meta(self, trace_info: Optional[TraceInfo]) -> dict:
+        return {
+            "Hostname": self.get_hostname(),
+            **(trace_info or {}),
+            **(self.extra_info or {}),
+        }
+
+    def generate_comment(self, trace_info: Optional[TraceInfo]) -> str:
+        """
+        This method can be overridden to add custom runtime values
+        like telemetry information (i.e. ddtrace/opentelemetry)
+        """
+        return self.format(**self.get_default_meta(trace_info))
+
     def __call__(self, execute, sql, params, many, context):
         if self.is_excluded(sql):
             return execute(sql, params, many, context)
 
-        trace_info = {}
+        trace_info = None
         if sample(self.trace_sample_rate):
             try:
-                trace_info = self.parse_trace() or {}
+                trace_info = self.parse_trace()
             except Exception:
                 logger.exception("Encountered an error parsing code trace")
 
         try:
-            comment = self.format(trace_info)
+            comment = self.generate_comment(trace_info)
         except Exception:
             comment = None
             logger.exception("Encountered an error formatting SQL metadata comment")

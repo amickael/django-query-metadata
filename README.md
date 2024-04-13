@@ -84,21 +84,69 @@ GitSHA='f62ef34d1eae010b2a0bcf184c38504192922c01'
 SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 ```
 
+### Integration with telemetry tools
+This package provides a `ddtrace` integration out of the box, and can be enabled by adding the following to your
+project's `settings.py`:
+```python
+QUERY_METADATA_TRANSFORMER='django_query_metadata.extras.DatadogQueryTransformer'
+```
+
+When enabled future queries will be annotated like:
+```sql
+/*
+DDTraceId='11611787121747735151'
+DDSpanId='4789175076164799476'
+Hostname='zapier-worker-node-abc123def-789xyz'
+FileName='/zapier/backend/zapier/customuser/models.py'
+LineNo='1185'
+Function='get_default_account'
+*/
+```
+
+To add information from other telemetry tools we will need to retrieve the context from the telemetry provider and
+inject them into the SQL comment at execution time. To achieve this we can create a custom `QueryTransformer` class and
+override the `generate_comment` method. The method must return a string, and it is highly recommended to format the
+return value using `self.format` to sanitize the string against SQL injection attacks. The `self.get_default_meta`
+method also provides an easy way to include the default information.
+
+As an example the included `ddtrace` integration looks like the following:
+```python
+from ddtrace import tracer
+from django_query_metadata.transformer import QueryTransformer
+
+class DatadogQueryTransformer(QueryTransformer):
+    def generate_comment(self, trace_info):
+        if not (context := tracer.current_trace_context()):
+            return super().generate_comment(trace_info)
+        return self.format(
+            DDTraceId=context.trace_id,
+            DDSpanId=context.span_id,
+            **self.get_default_meta(trace_info),
+        )
+```
+
+We can then specify this new class as our query transformer in `settings.py`:
+```python
+QUERY_METADATA_TRANSFORMER='path.to.your.class.DatadogQueryTransformer'
+```
+
+Now future queries will be annotated with Datadog trace and span IDs.
+
 ## Settings
 
 This package provides several settings that can be specified in your project's `settings.py`:
 
-| Key                                    | Description                                                                                                                                                                                                        | Type             | Default |
-|----------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------|---------|
-| `QUERY_METADATA_ENABLED`               | Enable or disable metadata in SQL queries                                                                                                                                                                          | `bool`           | `True`  |
-| `QUERY_METADATA_PREFIX`                | Prefix at the beginning of the metadata comment block                                                                                                                                                              | `Optional[str]`  | `None`  |
-| `QUERY_METADATA_SUFFIX`                | Suffix at the end of the metadata comment block                                                                                                                                                                    | `Optional[str]`  | `None`  |
-| `QUERY_METADATA_EXCLUDED_CHECKSUMS`    | List of query checksums to exclude from metadata injection using `zlib.adler32(query_text)`                                                                                                                        | `list[int]`      | `[]`    |
-| `QUERY_METADATA_EXTRA`                 | Dictionary of extra information to include in the metadata comment, will be formatted as `- key: value`                                                                                                            | `Optional[dict]` | `None`  |
-| `QUERY_METADATA_TRACE_SAMPLE_RATE`     | Sample rate of code tracing comments in queries, decreasing this value may improve performance. `0` disables code tracing, and `1` enables for all queries                                                         | `float`          | `1`     |
-| `QUERY_METADATA_TRACE_MAX_DEPTH`       | Max number of frames to evaluate during code tracing, lowering this value may improve performance, but below `15` will likely result in missing traces                                                             | `int`            | `20`    |
-| `QUERY_METADATA_TRANSFORMER`           | Dot-notated path to `QueryTransformer` class to use for formatting and injecting metadata comments, `None` defaults to the built-in `django_query_metadata.QueryTransformer`                                       | `Optional[str]`  | `None`  |
-| `QUERY_METADATA_DEBUG_SAMPLE_RATE`     | Apply sampling to debug logging of SQL text, value should be between `0-1`. `0` disables all SQL logging and `1` enables for all queries                                                                           | `float`          | `0`     |
+| Key                                    | Description                                                                                                                                                                              | Type             | Default |
+|----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------|---------|
+| `QUERY_METADATA_ENABLED`               | Enable or disable metadata in SQL queries                                                                                                                                                | `bool`           | `True`  |
+| `QUERY_METADATA_PREFIX`                | Prefix at the beginning of the metadata comment block                                                                                                                                    | `Optional[str]`  | `None`  |
+| `QUERY_METADATA_SUFFIX`                | Suffix at the end of the metadata comment block                                                                                                                                          | `Optional[str]`  | `None`  |
+| `QUERY_METADATA_EXCLUDED_CHECKSUMS`    | List of query checksums to exclude from metadata injection using `zlib.adler32(query_text)`                                                                                              | `list[int]`      | `[]`    |
+| `QUERY_METADATA_EXTRA`                 | Dictionary of extra information to include in the metadata comment, will be formatted as `- key: value`                                                                                  | `Optional[dict]` | `None`  |
+| `QUERY_METADATA_TRACE_SAMPLE_RATE`     | Sample rate of code tracing comments in queries, decreasing this value may improve performance. `0` disables code tracing, and `1` enables for all queries                               | `float`          | `1`     |
+| `QUERY_METADATA_TRACE_MAX_DEPTH`       | Max number of frames to evaluate during code tracing, lowering this value may improve performance, but below `15` will likely result in missing traces                                   | `int`            | `20`    |
+| `QUERY_METADATA_TRANSFORMER`           | Dot-notated path to `QueryTransformer` class to use for formatting and injecting metadata comments, `None` defaults to the built-in `django_query_metadata.transformer.QueryTransformer` | `Optional[str]`  | `None`  |
+| `QUERY_METADATA_DEBUG_SAMPLE_RATE`     | Apply sampling to debug logging of SQL text, value should be between `0-1`. `0` disables all SQL logging and `1` enables for all queries                                                 | `float`          | `0`     |
 
 
 ## Development
