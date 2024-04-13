@@ -1,9 +1,11 @@
+import inspect
 import os
 from unittest.mock import Mock, patch
 
 from django.test import TestCase
 
 from django_query_metadata.transformer import QueryTransformer
+from tests.fixtures import DEEP_TRACE, SHALLOW_TRACE
 
 
 @patch.dict(os.environ, {"HOSTNAME": "testhost"})
@@ -43,7 +45,7 @@ class TransformerTestCase(TestCase):
 
     def test_extra_info(self):
         self.transformer.extra_info = {
-            "GitSHA": "valuef62ef34d1eae010b2a0bcf184c38504192922c01"
+            "GitSHA": "f62ef34d1eae010b2a0bcf184c38504192922c01"
         }
 
         sql = "SELECT * FROM foo WHERE id = %s;"
@@ -51,6 +53,28 @@ class TransformerTestCase(TestCase):
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"/*\nHostname='testhost'\nGitSHA='valuef62ef34d1eae010b2a0bcf184c38504192922c01'\n*/\n{sql}",
+            f"/*\nHostname='testhost'\nGitSHA='f62ef34d1eae010b2a0bcf184c38504192922c01'\n*/\n{sql}",
+            *call_args[1:],
+        )
+
+    @patch.object(inspect, "currentframe", return_value=SHALLOW_TRACE)
+    def test_shallow_trace(self, _):
+        sql = "SELECT * FROM foo WHERE id = %s;"
+        call_args: tuple = (sql, (1,), False, {})
+
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(
+            f"/*\nHostname='testhost'\nFileName='/src/apps/polls/models.py'\nLineNo='156'\nFunction='get_users'\n*/\n{sql}",
+            *call_args[1:],
+        )
+
+    @patch.object(inspect, "currentframe", return_value=DEEP_TRACE)
+    def test_deep_trace(self, _):
+        sql = "SELECT * FROM foo WHERE id = %s;"
+        call_args: tuple = (sql, (1,), False, {})
+
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(
+            f"/*\nHostname='testhost'\nFileName='/src/apps/polls/models.py'\nLineNo='156'\nFunction='get_users'\n*/\n{sql}",
             *call_args[1:],
         )
