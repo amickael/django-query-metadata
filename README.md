@@ -37,7 +37,7 @@ Function='<Name of function that initiated this query>'
 ```
 
 ### Code tracing
-The `filename`, `line_no` and `function` fields are best guesses based on the current interpreter frame stack, because Django
+The `FileName`, `LineNo` and `Function` fields are best guesses based on the current interpreter frame stack, because Django
 itself provides several layers of abstraction between the ORM and database it is not always possible to determine the
 exact origin of a query. Other Django plugins may provide further layers of abstraction that can also appear in the
 interpreter stack between the call to the ORM and ultimate query execution.
@@ -60,7 +60,7 @@ SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`ow
 
 ### Including extra information
 Extra information can be included in the metadata block by using the `QUERY_METADATA_EXTRA` setting. This setting can be
-set to a dictionary that will be formatted as `- key: value` in the metadata comment block. For example if we already had
+set to a dictionary that will be formatted as `key='value'` in the metadata comment block. For example if we already had
 the `GIT_SHA` setting available in our application we can include it in the metadata comment by adding the following to
 the project's `settings.py`:
 
