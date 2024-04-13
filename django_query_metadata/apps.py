@@ -64,13 +64,14 @@ class DjangoTransformQuery(AppConfig):
         )
 
     def init(self, init_transformer: bool = True):
+        if not self.settings.QUERY_METADATA_ENABLED:
+            connection_created.disconnect(self.mount_transformer)
+            return
+
         if init_transformer:
             self.init_transformer()
         self.config_transformer()
-        if self.settings.QUERY_METADATA_ENABLED:
-            connection_created.connect(self.mount_transformer)
-        else:
-            connection_created.disconnect(self.mount_transformer)
+        connection_created.connect(self.mount_transformer)
 
     def reload_settings(self, **kwargs):
         if not (setting := kwargs["setting"]).startswith("QUERY_METADATA_"):
