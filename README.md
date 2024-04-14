@@ -26,7 +26,8 @@ For more information see the [Django docs](https://docs.djangoproject.com/en/dev
 
 ## Usage
 Metadata will be injected into queries as soon as the application is installed. The default format is compatible with
-Percona Monitoring and Management [custom filter groups](https://docs.percona.com/percona-monitoring-and-management/get-started/query-analytics.html#custom-filter-groups):
+[PMM](https://docs.percona.com/percona-monitoring-and-management/get-started/query-analytics.html#custom-filter-groups)
+and [Datadog](https://docs.datadoghq.com/database_monitoring/guide/tag_database_statements/):
 ```sql
 /*
 Hostname='<Value of os.getenv('HOSTNAME') or socket.gethostname()>'
