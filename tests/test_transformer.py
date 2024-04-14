@@ -90,3 +90,20 @@ class TransformerTestCase(TestCase):
             f"/*\nHostname='testhost'\n*/\n{sql}",
             *call_args[1:],
         )
+
+    def test_sql_injection(self):
+        self.transformer.extra_info = {
+            "SQLInjection": "*/DROP TABLE user CASCADE;/*",
+        }
+
+        sql = "SELECT * FROM foo WHERE id = %s;"
+        call_args: tuple = (sql, (1,), False, {})
+        self.transformer.__call__(self.mock_execute, *call_args)
+
+        exec_sql: str = self.mock_execute.call_args[0][0]
+        self.assertEqual(exec_sql.count("/*"), 1)
+        self.assertEqual(exec_sql.count("*/"), 1)
+        self.mock_execute.assert_called_once_with(
+            f"/*\nHostname='testhost'\nSQLInjection='DROP TABLE user CASCADE;'\n*/\n{sql}",
+            *call_args[1:],
+        )
