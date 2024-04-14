@@ -3,19 +3,14 @@ import os
 import socket
 import zlib
 from functools import lru_cache
-from typing import Optional, TypedDict
+from types import FrameType
+from typing import Optional
 
 from django_query_metadata.utils import get_logger, sample
 
 _DJANGO_MODELS_PATH = "/django/db/models/"
 _SITE_PACKAGES_PATH = "/site-packages/"
 logger = get_logger()
-
-
-class TraceInfo(TypedDict):
-    FileName: str
-    LineNo: int
-    Function: str
 
 
 # https://docs.djangoproject.com/en/dev/topics/db/instrumentation/
@@ -58,7 +53,7 @@ class QueryTransformer:
             self.excluded_checksums = set(self.excluded_checksums)
         return self.get_checksum(sql) in self.excluded_checksums
 
-    def parse_trace(self) -> Optional[TraceInfo]:
+    def get_caller_frame(self) -> Optional[FrameType]:
         caller = None
         _mark = False
         _depth = 0
@@ -79,14 +74,7 @@ class QueryTransformer:
             caller = _frame
             break
 
-        if not caller:
-            return None
-
-        return {
-            "FileName": caller.f_code.co_filename,
-            "LineNo": caller.f_code.co_firstlineno,
-            "Function": caller.f_code.co_name,
-        }
+        return caller
 
     def format(self, **meta) -> str:
         _body = "\n".join([f"{key}='{val}'" for key, val in meta.items()])
@@ -98,33 +86,41 @@ class QueryTransformer:
             _suffix = _suffix.replace(_s, "")
         return "\n".join([f"/*{_prefix}", _body, f"{_suffix}*/"])
 
-    def get_default_meta(self, trace_info: Optional[TraceInfo]) -> dict:
+    def get_default_meta(self, caller: Optional[FrameType]) -> dict:
+        if caller:
+            trace_info = {
+                "FileName": caller.f_code.co_filename,
+                "LineNo": caller.f_code.co_firstlineno,
+                "Function": caller.f_code.co_name,
+            }
+        else:
+            trace_info = {}
         return {
             "Hostname": self.get_hostname(),
-            **(trace_info or {}),
+            **trace_info,
             **(self.extra_info or {}),
         }
 
-    def generate_comment(self, trace_info: Optional[TraceInfo]) -> str:
+    def generate_comment(self, caller: Optional[FrameType]) -> str:
         """
         This method can be overridden to add custom runtime values
         like telemetry information (i.e. ddtrace/opentelemetry)
         """
-        return self.format(**self.get_default_meta(trace_info))
+        return self.format(**self.get_default_meta(caller))
 
     def __call__(self, execute, sql, params, many, context):
         if self.is_excluded(sql):
             return execute(sql, params, many, context)
 
-        trace_info = None
+        caller = None
         if sample(self.trace_sample_rate):
             try:
-                trace_info = self.parse_trace()
+                caller = self.get_caller_frame()
             except Exception:
                 logger.exception("Encountered an error parsing code trace")
 
         try:
-            comment = self.generate_comment(trace_info)
+            comment = self.generate_comment(caller)
         except Exception:
             comment = None
             logger.exception("Encountered an error formatting SQL metadata comment")
