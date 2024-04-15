@@ -28,6 +28,6 @@ class DatadogTransformerTestCase(TestCase):
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"/*\nDDTraceId='1'\nDDSpanId='2'\nHostname='testhost'\n*/\n{sql}",
+            f"{sql}\n/*\nDDTraceId='1'\nDDSpanId='2'\nHostname='testhost'\n*/",
             *call_args[1:],
         )

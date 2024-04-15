@@ -45,6 +45,7 @@ class DjangoTransformQuery(AppConfig):
         # Prefix / suffix
         self.transformer.metadata_prefix = self.settings.QUERY_METADATA_PREFIX
         self.transformer.metadata_suffix = self.settings.QUERY_METADATA_SUFFIX
+        self.transformer.prepend_metadata = self.settings.QUERY_METADATA_PREPEND
 
         # Connection include/exclude
         self.transformer.included_aliases = (
