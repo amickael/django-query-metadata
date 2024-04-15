@@ -24,6 +24,8 @@ class QueryTransformer:
         trace_sample_rate: float = 1,
         trace_max_depth: int = 20,
         excluded_checksums: Optional[list[int]] = None,
+        included_aliases: Optional[list[str]] = None,
+        excluded_aliases: Optional[list[str]] = None,
     ):
         self.metadata_prefix = metadata_prefix
         self.metadata_suffix = metadata_suffix
@@ -31,9 +33,33 @@ class QueryTransformer:
         self.debug_sample_rate = debug_sample_rate
         self.trace_sample_rate = trace_sample_rate
         self.trace_max_depth = trace_max_depth
-        self.excluded_checksums = (
-            set(excluded_checksums) if excluded_checksums else None
-        )
+        self.excluded_checksums = excluded_checksums  # type: ignore[assignment]
+        self.included_aliases = included_aliases  # type: ignore[assignment]
+        self.excluded_aliases = excluded_aliases  # type: ignore[assignment]
+
+    @property
+    def included_aliases(self) -> set:
+        return self._included_aliases
+
+    @included_aliases.setter
+    def included_aliases(self, value):
+        self._included_aliases = set(value or [])
+
+    @property
+    def excluded_aliases(self) -> set:
+        return self._excluded_aliases
+
+    @excluded_aliases.setter
+    def excluded_aliases(self, value):
+        self._excluded_aliases = set(value or [])
+
+    @property
+    def excluded_checksums(self) -> set:
+        return self._excluded_checksums
+
+    @excluded_checksums.setter
+    def excluded_checksums(self, value):
+        self._excluded_checksums = set(value or [])
 
     @staticmethod
     def get_hostname() -> str:
@@ -46,11 +72,12 @@ class QueryTransformer:
     def get_checksum(value: str) -> int:
         return zlib.adler32(value.encode())
 
-    def is_excluded(self, sql: str) -> bool:
-        if not self.excluded_checksums:
-            return False
-        if not isinstance(self.excluded_checksums, set):
-            self.excluded_checksums = set(self.excluded_checksums)
+    def is_excluded(self, sql: str, alias: Optional[str] = None) -> bool:
+        if alias:
+            if self.included_aliases and alias not in self.included_aliases:
+                return True
+            if self.excluded_aliases and alias in self.excluded_aliases:
+                return True
         return self.get_checksum(sql) in self.excluded_checksums
 
     def get_caller_frame(self) -> Optional[FrameType]:
@@ -109,7 +136,11 @@ class QueryTransformer:
         return self.format(**self.get_default_meta(caller))
 
     def __call__(self, execute, sql, params, many, context):
-        if self.is_excluded(sql):
+        try:
+            alias = context["connection"].alias
+        except (KeyError, TypeError, AttributeError):
+            alias = None
+        if self.is_excluded(sql, alias):
             return execute(sql, params, many, context)
 
         caller = None
