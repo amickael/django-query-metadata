@@ -46,6 +46,14 @@ class DjangoTransformQuery(AppConfig):
         self.transformer.metadata_prefix = self.settings.QUERY_METADATA_PREFIX
         self.transformer.metadata_suffix = self.settings.QUERY_METADATA_SUFFIX
 
+        # Connection include/exclude
+        self.transformer.included_aliases = (
+            self.settings.QUERY_METADATA_INCLUDED_ALIASES
+        )
+        self.transformer.excluded_aliases = (
+            self.settings.QUERY_METADATA_EXCLUDED_ALIASES
+        )
+
         # Extra info
         self.transformer.excluded_checksums = (
             self.settings.QUERY_METADATA_EXCLUDED_CHECKSUMS

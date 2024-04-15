@@ -8,6 +8,11 @@ from django_query_metadata.transformer import QueryTransformer
 from tests.fixtures import DEEP_TRACE, SHALLOW_TRACE
 
 
+class MockConnection:
+    def __init__(self, alias: str):
+        self.alias = alias
+
+
 @patch.dict(os.environ, {"HOSTNAME": "testhost"})
 class TransformerTestCase(TestCase):
     def setUp(self):
@@ -105,5 +110,35 @@ class TransformerTestCase(TestCase):
         self.assertEqual(exec_sql.count("*/"), 1)
         self.mock_execute.assert_called_once_with(
             f"/*\nHostname='testhost'\nSQLInjection='DROP TABLE user CASCADE;'\n*/\n{sql}",
+            *call_args[1:],
+        )
+
+    def test_include_alias(self):
+        self.transformer.included_aliases = ["replica"]
+        sql = "SELECT * FROM foo WHERE id = %s;"
+        call_args: tuple = (sql, (1,), False, {"connection": MockConnection("default")})
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(*call_args)
+
+        self.mock_execute.reset_mock()
+        call_args: tuple = (sql, (1,), False, {"connection": MockConnection("replica")})
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(
+            f"/*\nHostname='testhost'\n*/\n{sql}",
+            *call_args[1:],
+        )
+
+    def test_exclude_alias(self):
+        self.transformer.excluded_aliases = ["replica"]
+        sql = "SELECT * FROM foo WHERE id = %s;"
+        call_args: tuple = (sql, (1,), False, {"connection": MockConnection("replica")})
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(*call_args)
+
+        self.mock_execute.reset_mock()
+        call_args: tuple = (sql, (1,), False, {"connection": MockConnection("default")})
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(
+            f"/*\nHostname='testhost'\n*/\n{sql}",
             *call_args[1:],
         )
