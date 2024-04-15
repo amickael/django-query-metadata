@@ -50,13 +50,13 @@ however setting this value below `15` will likely result in missing code traces.
 
 ### Example query
 ```sql
+SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 /*
 Hostname='zapier-worker-node-abc123def-789xyz'
 FileName='/zapier/backend/zapier/customuser/models.py'
 LineNo='1185'
 Function='get_default_account'
 */
-SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 ```
 
 ### Including extra information
@@ -75,6 +75,7 @@ QUERY_METADATA_EXTRA = {
 
 Which would result in a metadata comment like:
 ```sql
+SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 /*
 Hostname='zapier-worker-node-abc123def-789xyz'
 FileName='/zapier/backend/zapier/customuser/models.py'
@@ -82,7 +83,6 @@ LineNo='1185'
 Function='get_default_account'
 GitSHA='f62ef34d1eae010b2a0bcf184c38504192922c01'
 */
-SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 ```
 
 ### Integration with telemetry tools
@@ -142,6 +142,7 @@ This package provides several settings that can be specified in your project's `
 | `QUERY_METADATA_ENABLED`            | Enable or disable metadata in SQL queries                                                                                                                                                | `bool`                | `True`  |
 | `QUERY_METADATA_PREFIX`             | Prefix at the beginning of the metadata comment block                                                                                                                                    | `Optional[str]`       | `None`  |
 | `QUERY_METADATA_SUFFIX`             | Suffix at the end of the metadata comment block                                                                                                                                          | `Optional[str]`       | `None`  |
+| `QUERY_METADATA_PREPEND`            | Prepend metadata comments to SQL statements instead of append                                                                                                                            | `bool`                | `False` |
 | `QUERY_METADATA_INCLUDED_ALIASES`   | Only include metadata comments in queries to these database aliases                                                                                                                      | `Optional[list[str]]` | `None`  |
 | `QUERY_METADATA_EXCLUDED_ALIASES`   | Exclude metadata comments from queries to these database aliases, note: superseded by `QUERY_METADATA_INCLUDED_ALIASES` if specified                                                     | `Optional[list[str]]` | `None`  |
 | `QUERY_METADATA_EXCLUDED_CHECKSUMS` | List of query checksums to exclude from metadata injection using `zlib.adler32(query_text)`                                                                                              | `list[int]`           | `[]`    |
