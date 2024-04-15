@@ -19,6 +19,7 @@ class QueryTransformer:
         self,
         metadata_prefix: Optional[str] = None,
         metadata_suffix: Optional[str] = None,
+        prepend_metadata: bool = False,
         extra_info: Optional[dict] = None,
         debug_sample_rate: float = 0,
         trace_sample_rate: float = 1,
@@ -29,6 +30,7 @@ class QueryTransformer:
     ):
         self.metadata_prefix = metadata_prefix
         self.metadata_suffix = metadata_suffix
+        self.prepend_metadata = prepend_metadata
         self.extra_info = extra_info
         self.debug_sample_rate = debug_sample_rate
         self.trace_sample_rate = trace_sample_rate
@@ -156,7 +158,7 @@ class QueryTransformer:
             comment = None
             logger.exception("Encountered an error formatting SQL metadata comment")
         if comment:
-            sql = "\n".join([comment, sql])
+            sql = "\n".join([comment, sql] if self.prepend_metadata else [sql, comment])
         if sample(self.debug_sample_rate):
             logger.debug(sql)
         return execute(sql, params, many, context)

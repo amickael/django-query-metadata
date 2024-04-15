@@ -25,6 +25,16 @@ class TransformerTestCase(TestCase):
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
+            f"{sql}\n/*\nHostname='testhost'\n*/", *call_args[1:]
+        )
+
+    def test_prepend_comment(self):
+        self.transformer.prepend_metadata = True
+        sql = "SELECT * FROM foo WHERE id = %s;"
+        call_args: tuple = (sql, (1,), False, {})
+
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(
             f"/*\nHostname='testhost'\n*/\n{sql}", *call_args[1:]
         )
 
@@ -45,7 +55,7 @@ class TransformerTestCase(TestCase):
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"/*begin\nHostname='testhost'\nend*/\n{sql}", *call_args[1:]
+            f"{sql}\n/*begin\nHostname='testhost'\nend*/", *call_args[1:]
         )
 
     def test_extra_info(self):
@@ -58,7 +68,7 @@ class TransformerTestCase(TestCase):
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"/*\nHostname='testhost'\nGitSHA='f62ef34d1eae010b2a0bcf184c38504192922c01'\n*/\n{sql}",
+            f"{sql}\n/*\nHostname='testhost'\nGitSHA='f62ef34d1eae010b2a0bcf184c38504192922c01'\n*/",
             *call_args[1:],
         )
 
@@ -69,7 +79,7 @@ class TransformerTestCase(TestCase):
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"/*\nHostname='testhost'\nFileName='/src/apps/polls/models.py'\nLineNo='156'\nFunction='get_users'\n*/\n{sql}",
+            f"{sql}\n/*\nHostname='testhost'\nFileName='/src/apps/polls/models.py'\nLineNo='156'\nFunction='get_users'\n*/",
             *call_args[1:],
         )
 
@@ -80,7 +90,7 @@ class TransformerTestCase(TestCase):
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"/*\nHostname='testhost'\nFileName='/src/apps/polls/models.py'\nLineNo='156'\nFunction='get_users'\n*/\n{sql}",
+            f"{sql}\n/*\nHostname='testhost'\nFileName='/src/apps/polls/models.py'\nLineNo='156'\nFunction='get_users'\n*/",
             *call_args[1:],
         )
 
@@ -92,7 +102,7 @@ class TransformerTestCase(TestCase):
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"/*\nHostname='testhost'\n*/\n{sql}",
+            f"{sql}\n/*\nHostname='testhost'\n*/",
             *call_args[1:],
         )
 
@@ -109,7 +119,7 @@ class TransformerTestCase(TestCase):
         self.assertEqual(exec_sql.count("/*"), 1)
         self.assertEqual(exec_sql.count("*/"), 1)
         self.mock_execute.assert_called_once_with(
-            f"/*\nHostname='testhost'\nSQLInjection='DROP TABLE user CASCADE;'\n*/\n{sql}",
+            f"{sql}\n/*\nHostname='testhost'\nSQLInjection='DROP TABLE user CASCADE;'\n*/",
             *call_args[1:],
         )
 
@@ -124,7 +134,7 @@ class TransformerTestCase(TestCase):
         call_args: tuple = (sql, (1,), False, {"connection": MockConnection("replica")})
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"/*\nHostname='testhost'\n*/\n{sql}",
+            f"{sql}\n/*\nHostname='testhost'\n*/",
             *call_args[1:],
         )
 
@@ -139,6 +149,6 @@ class TransformerTestCase(TestCase):
         call_args: tuple = (sql, (1,), False, {"connection": MockConnection("default")})
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"/*\nHostname='testhost'\n*/\n{sql}",
+            f"{sql}\n/*\nHostname='testhost'\n*/",
             *call_args[1:],
         )
