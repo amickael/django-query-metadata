@@ -152,3 +152,21 @@ class TransformerTestCase(TestCase):
             f"{sql}\n/*\nHostname='testhost'\n*/",
             *call_args[1:],
         )
+
+    def test_templating(self):
+        self.transformer.metadata_template = "$key: $value"
+        sql = "SELECT * FROM foo WHERE id = %s;"
+        call_args: tuple = (sql, (1,), False, {})
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(
+            f"{sql}\n/*\nHostname: testhost\n*/",
+            *call_args[1:],
+        )
+
+        self.mock_execute.reset_mock()
+        self.transformer.metadata_template_overrides = {"Hostname": "- $key=$value"}
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(
+            f"{sql}\n/*\n- Hostname=testhost\n*/",
+            *call_args[1:],
+        )

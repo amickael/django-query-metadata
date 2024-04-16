@@ -3,6 +3,7 @@ import os
 import socket
 import zlib
 from functools import lru_cache
+from string import Template
 from types import FrameType
 from typing import Optional
 
@@ -17,9 +18,11 @@ logger = get_logger()
 class QueryTransformer:
     def __init__(
         self,
-        metadata_prefix: Optional[str] = None,
-        metadata_suffix: Optional[str] = None,
+        metadata_prefix: str = "",
+        metadata_suffix: str = "",
+        metadata_template: str = "$key='$value'",
         prepend_metadata: bool = False,
+        metadata_template_overrides: Optional[dict[str, str]] = None,
         extra_info: Optional[dict] = None,
         debug_sample_rate: float = 0,
         trace_sample_rate: float = 1,
@@ -30,6 +33,8 @@ class QueryTransformer:
     ):
         self.metadata_prefix = metadata_prefix
         self.metadata_suffix = metadata_suffix
+        self.metadata_template = metadata_template  # type: ignore[assignment]
+        self.metadata_template_overrides = metadata_template_overrides  # type: ignore[assignment]
         self.prepend_metadata = prepend_metadata
         self.extra_info = extra_info
         self.debug_sample_rate = debug_sample_rate
@@ -38,6 +43,24 @@ class QueryTransformer:
         self.excluded_checksums = excluded_checksums  # type: ignore[assignment]
         self.included_aliases = included_aliases  # type: ignore[assignment]
         self.excluded_aliases = excluded_aliases  # type: ignore[assignment]
+
+    @property
+    def metadata_template(self) -> Template:
+        return self._metadata_template
+
+    @metadata_template.setter
+    def metadata_template(self, value: str):
+        self._metadata_template = Template(value)
+
+    @property
+    def metadata_template_overrides(self) -> dict[str, Template]:
+        return self._metadata_template_overrides
+
+    @metadata_template_overrides.setter
+    def metadata_template_overrides(self, value: dict):
+        self._metadata_template_overrides = (
+            {k: Template(v) for k, v in value.items()} if value else {}
+        )
 
     @property
     def included_aliases(self) -> set:
@@ -114,10 +137,16 @@ class QueryTransformer:
         return _text
 
     def format(self, **meta) -> str:
-        body = self.sanitize("\n".join([f"{key}='{val}'" for key, val in meta.items()]))
-        prefix = self.sanitize(self.metadata_prefix) if self.metadata_prefix else ""
-        suffix = self.sanitize(self.metadata_suffix) if self.metadata_suffix else ""
-        return "\n".join([f"/*{prefix}", body, f"{suffix}*/"])
+        labels = []
+        for key, value in meta.items():
+            template = self.metadata_template_overrides.get(key, self.metadata_template)
+            labels.append(template.safe_substitute(key=key, value=value))
+
+        sanitized = self.sanitize(
+            "\n".join([self.metadata_prefix, "\n".join(labels), self.metadata_suffix])
+        )
+
+        return "/*" + sanitized + "*/"
 
     def get_default_meta(self, caller: Optional[FrameType]) -> dict:
         if caller:
