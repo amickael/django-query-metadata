@@ -8,16 +8,16 @@ __all__ = [
 
 
 class MockCode:
-    def __init__(self, code_path: str, line_no: int, func: str):
+    def __init__(self, code_path: str, func: str):
         self.co_filename = code_path
-        self.co_firstlineno = line_no
         self.co_name = func
 
 
 class MockFrame:
     def __init__(self, code_path: str, line_no: int, func: str):
         self.f_back: Optional["MockFrame"] = None
-        self.f_code = MockCode(code_path, line_no, func)
+        self.f_code = MockCode(code_path, func)
+        self.f_lineno = line_no
 
     def build_stack(self, stack: list["MockFrame"]):
         _frame = self
