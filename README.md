@@ -31,8 +31,7 @@ and [Datadog](https://docs.datadoghq.com/database_monitoring/guide/tag_database_
 ```sql
 /*
 Hostname='<Value of os.getenv('HOSTNAME') or socket.gethostname()>'
-FileName='<Absolute file path to file that initiated this query>'
-LineNo='<Line number of above file that initiated this query>'
+FileLoc='<Absolute file path to file that initiated this query>:<Line number of file that initiated this query>'
 Function='<Name of function that initiated this query>'
 */
 ```
@@ -53,8 +52,7 @@ however setting this value below `15` will likely result in missing code traces.
 SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 /*
 Hostname='zapier-worker-node-abc123def-789xyz'
-FileName='/zapier/backend/zapier/customuser/models.py'
-LineNo='1185'
+FileLoc='/zapier/backend/zapier/customuser/models.py:1185'
 Function='get_default_account'
 */
 ```
@@ -78,8 +76,7 @@ Which would result in a metadata comment like:
 SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 /*
 Hostname='zapier-worker-node-abc123def-789xyz'
-FileName='/zapier/backend/zapier/customuser/models.py'
-LineNo='1185'
+FileLoc='/zapier/backend/zapier/customuser/models.py:1185'
 Function='get_default_account'
 GitSHA='f62ef34d1eae010b2a0bcf184c38504192922c01'
 */
@@ -98,8 +95,7 @@ When enabled future queries will be annotated like:
 DDTraceId='11611787121747735151'
 DDSpanId='4789175076164799476'
 Hostname='zapier-worker-node-abc123def-789xyz'
-FileName='/zapier/backend/zapier/customuser/models.py'
-LineNo='1185'
+FileLoc='/zapier/backend/zapier/customuser/models.py:1185'
 Function='get_default_account'
 */
 ```

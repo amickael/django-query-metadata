@@ -79,7 +79,7 @@ class TransformerTestCase(TestCase):
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"{sql}\n/*\nHostname='testhost'\nFileName='/src/apps/polls/models.py'\nLineNo='156'\nFunction='get_users'\n*/",
+            f"{sql}\n/*\nHostname='testhost'\nFileLoc='/src/apps/polls/models.py:156'\nFunction='get_users'\n*/",
             *call_args[1:],
         )
 
@@ -90,7 +90,7 @@ class TransformerTestCase(TestCase):
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
-            f"{sql}\n/*\nHostname='testhost'\nFileName='/src/apps/polls/models.py'\nLineNo='156'\nFunction='get_users'\n*/",
+            f"{sql}\n/*\nHostname='testhost'\nFileLoc='/src/apps/polls/models.py:156'\nFunction='get_users'\n*/",
             *call_args[1:],
         )
 

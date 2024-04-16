@@ -105,21 +105,24 @@ class QueryTransformer:
 
         return caller
 
-    def format(self, **meta) -> str:
-        _body = "\n".join([f"{key}='{val}'" for key, val in meta.items()])
-        _prefix = self.metadata_prefix or ""
-        _suffix = self.metadata_suffix or ""
+    @staticmethod
+    @lru_cache(maxsize=128)
+    def sanitize(text: str) -> str:
+        _text = text
         for _s in ["/*", "*/"]:
-            _body = _body.replace(_s, "")
-            _prefix = _prefix.replace(_s, "")
-            _suffix = _suffix.replace(_s, "")
-        return "\n".join([f"/*{_prefix}", _body, f"{_suffix}*/"])
+            _text = _text.replace(_s, "")
+        return _text
+
+    def format(self, **meta) -> str:
+        body = self.sanitize("\n".join([f"{key}='{val}'" for key, val in meta.items()]))
+        prefix = self.sanitize(self.metadata_prefix) if self.metadata_prefix else ""
+        suffix = self.sanitize(self.metadata_suffix) if self.metadata_suffix else ""
+        return "\n".join([f"/*{prefix}", body, f"{suffix}*/"])
 
     def get_default_meta(self, caller: Optional[FrameType]) -> dict:
         if caller:
             trace_info = {
-                "FileName": caller.f_code.co_filename,
-                "LineNo": caller.f_code.co_firstlineno,
+                "FileLoc": f"{caller.f_code.co_filename}:{caller.f_lineno}",
                 "Function": caller.f_code.co_name,
             }
         else:
