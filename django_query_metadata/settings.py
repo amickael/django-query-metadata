@@ -6,6 +6,8 @@ __all__ = [
     "QUERY_METADATA_ENABLED",
     "QUERY_METADATA_PREFIX",
     "QUERY_METADATA_SUFFIX",
+    "QUERY_METADATA_TEMPLATE",
+    "QUERY_METADATA_TEMPLATE_OVERRIDES",
     "QUERY_METADATA_PREPEND",
     "QUERY_METADATA_EXCLUDED_CHECKSUMS",
     "QUERY_METADATA_TRANSFORMER",
@@ -29,16 +31,28 @@ QUERY_METADATA_PREPEND: bool = getattr(
     False,
 )
 
-QUERY_METADATA_PREFIX: Optional[str] = getattr(
+QUERY_METADATA_PREFIX: str = getattr(
     settings,
     "QUERY_METADATA_PREFIX",
-    None,
+    "",
 )
 
-QUERY_METADATA_SUFFIX: Optional[str] = getattr(
+QUERY_METADATA_SUFFIX: str = getattr(
     settings,
     "QUERY_METADATA_SUFFIX",
-    None,
+    "",
+)
+
+QUERY_METADATA_TEMPLATE: str = getattr(
+    settings,
+    "QUERY_METADATA_TEMPLATE",
+    "$key='$value'",
+)
+
+QUERY_METADATA_TEMPLATE_OVERRIDES: dict[str, str] = getattr(
+    settings,
+    "QUERY_METADATA_TEMPLATE_OVERRIDES",
+    {},
 )
 
 QUERY_METADATA_INCLUDED_ALIASES: list[int] = getattr(
