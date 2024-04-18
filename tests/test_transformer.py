@@ -96,13 +96,22 @@ class TransformerTestCase(TestCase):
 
     @patch.object(inspect, "currentframe", return_value=DEEP_TRACE)
     def test_trace_max_depth(self, _):
-        self.transformer.trace_max_depth = 4
+        self.transformer.trace_max_depth = 5
+
         sql = "SELECT * FROM foo WHERE id = %s;"
         call_args: tuple = (sql, (1,), False, {})
 
         self.transformer.__call__(self.mock_execute, *call_args)
         self.mock_execute.assert_called_once_with(
             f"{sql}\n/*\nHostname='testhost'\n*/",
+            *call_args[1:],
+        )
+
+        self.mock_execute.reset_mock()
+        self.transformer.trace_max_depth = 6
+        self.transformer.__call__(self.mock_execute, *call_args)
+        self.mock_execute.assert_called_once_with(
+            f"{sql}\n/*\nHostname='testhost'\nFileLoc='/src/apps/polls/models.py:156'\nFunction='get_users'\n*/",
             *call_args[1:],
         )
 

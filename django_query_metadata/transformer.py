@@ -106,14 +106,15 @@ class QueryTransformer:
         return self.get_checksum(sql) in self.excluded_checksums
 
     def get_caller_frame(self) -> Optional[FrameType]:
+        if not (_frame := inspect.currentframe()):
+            return None
+
         caller = None
         _mark = False
         _depth = 0
-        _frame = inspect.currentframe()
-        while _frame and _frame.f_back:
-            if _depth > self.trace_max_depth:
+        while _depth < self.trace_max_depth:
+            if not (_frame := _frame.f_back):
                 break
-            _frame = _frame.f_back
             _depth += 1
             if not _mark:
                 if _DJANGO_MODELS_PATH in _frame.f_code.co_filename:
