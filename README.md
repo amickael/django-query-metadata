@@ -10,6 +10,14 @@ Add metadata to database queries as comments
 * Django `>=3.2, <5.1`
 
 ### Installation
+#### Step 1: Add Python dependency
+Install using `poetry` with the `zapier` repository configured:
+```
+poetry add --source zapier django-query-metadata
+```
+Additional info in the [Engineering Index](https://engineering.zapier.com/guides/backend/poetry/).
+
+#### Step 2: Install Django app
 Add the app to Django's `INSTALLED_APPS` in your project's `settings.py`:
 ```python
 INSTALLED_APPS = [
