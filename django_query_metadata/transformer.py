@@ -190,6 +190,8 @@ class QueryTransformer:
         except Exception:
             comment = None
             logger.exception("Encountered an error formatting SQL metadata comment")
+        finally:
+            del caller  # See: https://docs.python.org/3/library/inspect.html#inspect.Traceback.positions
         if comment:
             sql = "\n".join([comment, sql] if self.prepend_metadata else [sql, comment])
         if sample(self.debug_sample_rate):
