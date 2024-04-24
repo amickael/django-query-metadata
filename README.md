@@ -137,6 +137,16 @@ QUERY_METADATA_TRANSFORMER='path.to.your.class.DatadogQueryTransformer'
 
 Now future queries will be annotated with Datadog trace and span IDs.
 
+### Viewing query tracing metadata
+#### Percona Monitoring and Management (PMM)
+If your databases are instrumented with PMM's [Query Analytics (QAN) feature](https://docs.percona.com/percona-monitoring-and-management/get-started/query-analytics.html) the key/value pairs in query comments can be viewed in the `Examples` tab of any query, or used as filters in the left sidebar:
+![PMM](https://cdn.zappy.app/57d066c572bd55d00224b4a9fe47b209.png)
+
+#### AWS RDS Perfomance Insights
+RDS databases come with free [Performance Insights](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PerfInsights.html) retention for 7 days. Query comments can be viewed in Perfomance Insights like so:
+![RDS1](https://cdn.zappy.app/fefe6a9ef5ae5337eccca1bcd8644cd0.png)
+![RDS2](https://cdn.zappy.app/d46679c1ece2dc09b4331222bbecacd3.png)
+
 ## Settings
 
 This package provides several settings that can be specified in your project's `settings.py`:
