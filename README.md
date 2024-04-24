@@ -138,6 +138,22 @@ QUERY_METADATA_TRANSFORMER='path.to.your.class.DatadogQueryTransformer'
 Now future queries will be annotated with Datadog trace and span IDs.
 
 ### Viewing query tracing metadata
+
+#### From a running query in a database
+Query metadata can be obtained from running queries in a database, the process depends on the specific database engine.
+
+##### MySQL
+Statements can be viewed using either the `SHOW FULL PROCESSLIST` [command](https://dev.mysql.com/doc/refman/8.0/en/show-processlist.html), or by viewing example queries from the `performance_schema.events_statements_summary_by_digest` [table](https://dev.mysql.com/doc/refman/8.0/en/performance-schema-statement-digests.html).
+
+##### PostgreSQL
+Running query text can be obtained from `pg_stat_activity` using:
+```sql
+SELECT pid, age(clock_timestamp(), query_start), usename, query 
+FROM pg_stat_activity 
+WHERE query != '<IDLE>' AND query NOT ILIKE '%pg_stat_activity%' 
+ORDER BY query_start DESC;
+```
+
 #### Percona Monitoring and Management (PMM)
 If your databases are instrumented with PMM's [Query Analytics (QAN) feature](https://docs.percona.com/percona-monitoring-and-management/get-started/query-analytics.html) the key/value pairs in query comments can be viewed in the `Examples` tab of any query, or used as filters in the left sidebar:
 ![PMM](https://cdn.zappy.app/57d066c572bd55d00224b4a9fe47b209.png)
