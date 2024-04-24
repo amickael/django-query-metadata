@@ -146,7 +146,7 @@ Query metadata can be obtained from running queries in a database, the process d
 Statements can be viewed using either the `SHOW FULL PROCESSLIST` [command](https://dev.mysql.com/doc/refman/8.0/en/show-processlist.html), or by viewing example queries from the `performance_schema.events_statements_summary_by_digest` [table](https://dev.mysql.com/doc/refman/8.0/en/performance-schema-statement-digests.html).
 
 ##### PostgreSQL
-Running query text can be obtained from `pg_stat_activity` using:
+Running query text can be obtained from the [statistics table](https://www.postgresql.org/docs/current/monitoring-stats.html#MONITORING-PG-STAT-ACTIVITY-VIEW) `pg_stat_activity` using:
 ```sql
 SELECT pid, age(clock_timestamp(), query_start), usename, query 
 FROM pg_stat_activity 
