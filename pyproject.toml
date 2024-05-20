@@ -2,7 +2,7 @@
 name = "django-query-metadata"
 version = "0.1.0"
 description = "Django Query Metadata"
-authors = ["Andrew Mickael <andrew.mickael@zapier.com>"]
+authors = ["Andrew Mickael <andrew.mickael@gmail.com>"]
 readme = "README.md"
 packages = [{include = "django_query_metadata"}]
 

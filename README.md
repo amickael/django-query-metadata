@@ -11,13 +11,12 @@ Add metadata to database queries as comments
 
 ### Installation
 #### Step 1: Add Python dependency
-Install using `poetry` with the `zapier` repository configured:
+Install using `pip`:
 ```
-poetry add --source zapier django-query-metadata
+pip install django-query-metadata
 ```
-Additional info in the [Engineering Index](https://engineering.zapier.com/guides/backend/poetry/).
 
-#### Step 2: Install Django app
+#### Step 1: Install Django app
 Add the app to Django's `INSTALLED_APPS` in your project's `settings.py`:
 ```python
 INSTALLED_APPS = [
@@ -59,9 +58,9 @@ however setting this value below `15` will likely result in missing code traces.
 ```sql
 SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 /*
-Hostname='zapier-worker-node-abc123def-789xyz'
-FileLoc='/zapier/backend/zapier/customuser/models.py:1185'
-Function='get_default_account'
+Hostname='worker-1'
+FileLoc='/app/models.py:1185'
+Function='get_something'
 */
 ```
 
@@ -83,10 +82,9 @@ Which would result in a metadata comment like:
 ```sql
 SELECT `billing_account`.`id` FROM `billing_account` WHERE `billing_account`.`owner_id` = %s;
 /*
-Hostname='zapier-worker-node-abc123def-789xyz'
-FileLoc='/zapier/backend/zapier/customuser/models.py:1185'
-Function='get_default_account'
-GitSHA='f62ef34d1eae010b2a0bcf184c38504192922c01'
+Hostname='worker-1'
+FileLoc='/app/models.py:1185'
+Function='get_something'
 */
 ```
 
@@ -102,9 +100,9 @@ When enabled future queries will be annotated like:
 /*
 DDTraceId='11611787121747735151'
 DDSpanId='4789175076164799476'
-Hostname='zapier-worker-node-abc123def-789xyz'
-FileLoc='/zapier/backend/zapier/customuser/models.py:1185'
-Function='get_default_account'
+Hostname='worker-1'
+FileLoc='/app/models.py:1185'
+Function='get_something'
 */
 ```
 
@@ -189,5 +187,4 @@ This project uses `asdf` to manage dependencies, run `asdf install` to get start
 
 Install Python dependencies using `poetry install`.
 
-Add tests to the `tests` directory, to run tests use `poetry run tox`. To publish a new release [add a new tag in
-GitLab](https://gitlab.com/zapier/team-state/django-query-metadata/-/tags/new).
+Add tests to the `tests` directory, to run tests use `poetry run tox`.
