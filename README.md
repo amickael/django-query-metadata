@@ -1,8 +1,6 @@
 # Django Query Metadata
 Add metadata to database queries as comments
 
-[[_TOC_]]
-
 ## Getting Started
 
 ### Dependencies
